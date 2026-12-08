@@ -1,0 +1,3016 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>默契大考驗｜互動派對版</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFF9F5',
+            rosecoral: '#E85D75',
+            champagne: '#D4A373',
+            warmdark: '#2D2424',
+            blush: '#FCEAE8',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            serif: ['"Playfair Display"', '"Noto Sans TC"', 'serif'],
+            hand: ['"Caveat"', '"Noto Sans TC"', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Firebase Compat SDK (v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- QRCode.js & Canvas Confetti -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #FFF9F5;
+      --accent-rose: #E85D75;
+      --accent-gold: #D4A373;
+      --text-dark: #2D2424;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--text-dark);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(232, 93, 117, 0.12), transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(212, 163, 115, 0.16), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(232, 93, 117, 0.08), transparent 45%);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .party-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 163, 115, 0.28);
+      box-shadow: 0 12px 32px -12px rgba(45, 36, 36, 0.1);
+    }
+
+    /* 3D Flip Card */
+    .flip-scene { perspective: 1200px; }
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 185px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card.is-flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .flip-front {
+      background: linear-gradient(135deg, #F6E2D3 0%, #E8C5B0 50%, #D4A373 100%);
+      color: #5C3D2E;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.35), 0 10px 25px rgba(212, 163, 115, 0.25);
+    }
+    .flip-back {
+      background: #FFFFFF;
+      transform: rotateY(180deg);
+      border: 2px solid rgba(232, 93, 117, 0.25);
+      box-shadow: 0 14px 32px rgba(232, 93, 117, 0.14);
+    }
+
+    /* Polaroid Reveal & Shimmer */
+    .polaroid-frame {
+      background: #FFFFFF;
+      padding: 14px 14px 54px 14px;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(45, 36, 36, 0.22), 0 4px 12px rgba(212, 163, 115, 0.25);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.8s ease;
+    }
+    .polaroid-frame.revealed {
+      transform: rotate(-1.5deg) scale(1.03);
+      box-shadow: 0 28px 65px rgba(232, 93, 117, 0.28), 0 8px 20px rgba(212, 163, 115, 0.35);
+    }
+    .polaroid-frame.revealed::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -80%;
+      width: 60%;
+      height: 200%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.12) 35%,
+        rgba(255, 255, 255, 0.65) 50%,
+        rgba(255, 255, 255, 0.12) 65%,
+        transparent 100%
+      );
+      transform: rotate(18deg);
+      animation: shimmerSweep 1.6s ease-out 0.2s forwards;
+      pointer-events: none;
+    }
+    @keyframes shimmerSweep {
+      0% { left: -80%; }
+      100% { left: 140%; }
+    }
+
+    @keyframes urgentPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .timer-urgent {
+      animation: urgentPulse 0.65s ease-in-out infinite;
+      color: #E85D75 !important;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #scratch-canvas {
+      touch-action: none;
+      cursor: grab;
+      transition: opacity 0.9s ease;
+    }
+    #scratch-canvas:active { cursor: grabbing; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 163, 115, 0.45); border-radius: 999px; }
+
+    #yt-player-host {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 2px;
+      height: 2px;
+      opacity: 0.01;
+      pointer-events: none;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-rosecoral/20 selection:text-warmdark">
+
+  <!-- Hidden YouTube Player -->
+  <div id="yt-player-host"><div id="yt-player"></div></div>
+
+  <!-- Floating Music & Status Bar -->
+  <div id="top-bar" class="hidden fixed top-3 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-2 bg-white/90 backdrop-blur-md border border-champagne/30 rounded-full px-3.5 py-1.5 shadow-sm text-xs sm:text-sm">
+      <span id="top-room-badge" class="font-bold tracking-widest text-rosecoral">------</span>
+      <span class="text-champagne/60">|</span>
+      <span id="top-role-badge" class="font-medium text-warmdark/80">角色</span>
+      <span id="top-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500" title="連線中"></span>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-1.5">
+      <div id="music-bar" class="hidden flex items-center gap-1.5 bg-white/90 backdrop-blur-md border border-champagne/30 rounded-full px-3 py-1.5 shadow-sm">
+        <button id="btn-yt-toggle" onclick="MusicEngine.toggle()" class="w-7 h-7 rounded-full bg-rosecoral/10 text-rosecoral hover:bg-rosecoral hover:text-white flex items-center justify-center transition text-xs" title="播放/暫停音樂">
+          ▶
+        </button>
+        <input id="yt-volume" type="range" min="0" max="100" value="40" oninput="MusicEngine.setVolume(this.value)" class="hidden sm:block w-16 accent-rosecoral cursor-pointer" title="背景音樂音量" />
+        <button onclick="UI.openMusicModal()" class="text-xs px-2 py-1 rounded-full hover:bg-blush text-warmdark/75 transition" title="更換 YouTube 音樂">
+          🎵 換歌
+        </button>
+      </div>
+
+      <button id="btn-sfx-toggle" onclick="SFX.toggleMute()" class="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md border border-champagne/30 shadow-sm flex items-center justify-center text-sm hover:bg-blush transition" title="音效開關">
+        🔊
+      </button>
+
+      <button onclick="App.confirmLeaveRoom()" class="h-9 px-3 rounded-full bg-white/90 backdrop-blur-md border border-champagne/30 shadow-sm text-xs font-medium text-warmdark/70 hover:text-rosecoral hover:bg-blush transition">
+        離開
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none w-[90%] max-w-md"></div>
+
+  <!-- Transition Overlay -->
+  <div id="transition-overlay" class="hidden fixed inset-0 z-50 bg-cream/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+    <div class="text-6xl mb-4 animate-bounce">🎉</div>
+    <h2 id="transition-title" class="text-3xl sm:text-5xl font-black text-rosecoral mb-3">10 題作答完畢！</h2>
+    <p id="transition-sub" class="text-lg sm:text-2xl text-warmdark/80 font-medium">準備揭曉你們的真實默契…</p>
+  </div>
+
+  <!-- Main App Container -->
+  <main id="app" class="relative z-10 max-w-5xl mx-auto px-4 pt-16 pb-12 min-h-[100dvh] flex flex-col justify-center"></main>
+
+  <!-- Question Bank Drawer Modal (Tabs: Choice vs Text) -->
+  <div id="qbank-modal" class="hidden fixed inset-0 z-50 bg-warmdark/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream w-full sm:max-w-2xl max-h-[85dvh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-champagne/30 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-white border-b border-champagne/20 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-warmdark">💡 內建靈感題庫（選擇題＋問答題）</h3>
+          <p class="text-xs text-warmdark/60">點擊任一題立即帶入，帶入後題目與選項皆可自由修改</p>
+        </div>
+        <button onclick="UI.closeQBankModal()" class="w-9 h-9 rounded-full bg-blush text-rosecoral font-bold hover:bg-rosecoral hover:text-white transition">✕</button>
+      </div>
+      <!-- Tabs -->
+      <div class="px-4 pt-3 bg-white border-b border-champagne/15 flex gap-2">
+        <button id="qbank-tab-choice" onclick="UI.switchQBankTab('choice')" class="flex-1 py-2.5 rounded-t-xl text-sm font-bold border-b-2 transition">
+          ☑️ 默契選擇題（20 題）
+        </button>
+        <button id="qbank-tab-text" onclick="UI.switchQBankTab('text')" class="flex-1 py-2.5 rounded-t-xl text-sm font-bold border-b-2 transition">
+          ✍️ 自由問答題（25 題）
+        </button>
+      </div>
+      <div id="qbank-list" class="p-4 overflow-y-auto space-y-5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Change Music Modal -->
+  <div id="music-modal" class="hidden fixed inset-0 z-50 bg-warmdark/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border border-champagne/30">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-warmdark">🎵 更換背景音樂</h3>
+        <button onclick="UI.closeMusicModal()" class="w-8 h-8 rounded-full bg-blush text-rosecoral font-bold">✕</button>
+      </div>
+      <p class="text-xs text-warmdark/65 mb-3">貼上任意 YouTube 影片、Shorts 或 YouTube Music 連結：</p>
+      <input id="modal-yt-input" type="text" placeholder="https://youtu.be/..." class="w-full px-4 py-3 rounded-xl border border-champagne/40 focus:outline-none focus:border-rosecoral text-sm mb-3" />
+      <div class="flex flex-wrap gap-1.5 mb-4">
+        <button onclick="UI.fillPresetMusic('modal-yt-input', 0)" class="text-xs px-2.5 py-1.5 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🎹 浪漫鋼琴輕音樂</button>
+        <button onclick="UI.fillPresetMusic('modal-yt-input', 1)" class="text-xs px-2.5 py-1.5 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">☕ 咖啡廳爵士微醺</button>
+        <button onclick="UI.fillPresetMusic('modal-yt-input', 2)" class="text-xs px-2.5 py-1.5 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🌙 溫馨派對氛圍</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="UI.applyMusicModal()" class="flex-1 py-3 rounded-xl bg-rosecoral text-white font-bold shadow hover:opacity-95 transition">套用並播放</button>
+        <button onclick="UI.closeMusicModal()" class="px-4 py-3 rounded-xl bg-gray-100 text-warmdark/70 font-medium">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Setup Guide Modal -->
+  <div id="setup-modal" class="hidden fixed inset-0 z-50 bg-warmdark/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg max-h-[85dvh] rounded-3xl p-6 shadow-2xl border border-champagne/30 overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-warmdark">🔥 Firebase 即時同步設定教學</h3>
+        <button onclick="document.getElementById('setup-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-blush text-rosecoral font-bold">✕</button>
+      </div>
+      <ol class="list-decimal list-inside space-y-2.5 text-sm text-warmdark/85 leading-relaxed">
+        <li>前往 <a href="https://console.firebase.google.com/" target="_blank" class="text-rosecoral underline font-medium">Firebase Console</a> 建立專案（免費 Spark 方案即可）。</li>
+        <li>左側選單點選 <b>Build → Realtime Database</b>，建立資料庫（建議選新加坡 <code>asia-southeast1</code>）。</li>
+        <li>在 <b>Rules</b> 分頁貼上 repo 內附的 <code>database.rules.json</code> 規則並發布。</li>
+        <li>點擊 <b>Project Settings → General</b> 新增 Web App，複製 <code>firebaseConfig</code> 貼入 <code>index.html</code> 頂部即可跨裝置連線！</li>
+      </ol>
+      <div class="mt-4 p-3 rounded-xl bg-blush/70 text-xs text-warmdark/80">
+        💡 <b>還沒設 Firebase 也能直接玩！</b>目前會自動啟用「本機體驗模式」，可在同一瀏覽器開 2～3 個分頁完整試玩。
+      </div>
+      <button onclick="document.getElementById('setup-modal').classList.add('hidden')" class="mt-5 w-full py-3 rounded-xl bg-rosecoral text-white font-bold">我知道了</button>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. FIREBASE 設定區（部署前填入你的 Firebase Web App 設定即可跨裝置同步）
+     *************************************************************************/
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:0000000000000000"
+    };
+
+    /*************************************************************************
+     * 2. 關係主題預設（支援夫妻、戀人、好朋友、兄弟、自訂派對）
+     *************************************************************************/
+    const RELATION_PRESETS = {
+      couple: {
+        id: "couple",
+        label: "💑 夫妻／紀念日",
+        title: "我們的結婚紀念日",
+        p1Name: "老公",
+        p2Name: "老婆",
+        p1Avatar: "🤵",
+        p2Avatar: "👰",
+        punishment: "幫對方按摩 15 分鐘",
+        blessing: "謝謝你一直都在，紀念日快樂 ✨"
+      },
+      lovers: {
+        id: "lovers",
+        label: "💘 戀人約會",
+        title: "戀人默契大考驗",
+        p1Name: "寶貝 A",
+        p2Name: "寶貝 B",
+        p1Avatar: "🥰",
+        p2Avatar: "😍",
+        punishment: "請對方吃一頓甜點或宵夜",
+        blessing: "和你在一起的每一天都超甜 💘"
+      },
+      friends: {
+        id: "friends",
+        label: "👯 閨蜜／好朋友",
+        title: "超級好友默契派對",
+        p1Name: "好友 A",
+        p2Name: "好友 B",
+        p1Avatar: "😎",
+        p2Avatar: "🤩",
+        punishment: "請對方喝一杯手搖飲（加料！）",
+        blessing: "友誼長存，下次繼續一起瘋 ✨"
+      },
+      bros: {
+        id: "bros",
+        label: "🤜🤛 兄弟／死黨",
+        title: "真兄弟默契對決",
+        p1Name: "兄弟 A",
+        p2Name: "兄弟 B",
+        p1Avatar: "🤙",
+        p2Avatar: "🔥",
+        punishment: "下次聚餐請客／負責買宵夜",
+        blessing: "一輩子的好兄弟，默契滿分 🍻"
+      },
+      custom: {
+        id: "custom",
+        label: "🎉 自由派對",
+        title: "默契大考驗派對",
+        p1Name: "玩家 1",
+        p2Name: "玩家 2",
+        p1Avatar: "🦊",
+        p2Avatar: "🐼",
+        punishment: "答應對方一個無條件小願望",
+        blessing: "今晚玩得超開心，乾杯 🥂"
+      }
+    };
+
+    /*************************************************************************
+     * 3. 內建「默契選擇題」題庫（20 題精選，測兩人答案是否一致！）
+     *************************************************************************/
+    const CHOICE_QUESTION_BANK = [
+      {
+        category: "✈️ 旅行與出國默契",
+        emoji: "✈️",
+        items: [
+          {
+            text: "如果現在可以立刻請假出國 5 天，最想去哪裡？",
+            options: ["🇯🇵 日本（東京／大阪）", "🇰🇷 韓國（首爾／釜山）", "🇪🇺 歐洲浪漫漫遊", "🏝️ 海島度假放空"]
+          },
+          {
+            text: "兩個人一起出門旅行，比較偏向哪一種行程節奏？",
+            options: ["📅 精準打卡行軍派", "😴 睡到自然醒佛系派", "🍜 吃爆在地美食派", "🏨 飯店耍廢放空派"]
+          },
+          {
+            text: "搭長途飛機或高鐵時，選座位會優先選哪裡？",
+            options: ["🪟 靠窗看風景好睡覺", "🚶 靠走道進出方便", "🍽️ 離廁所近最重要", "🤷 沒差，坐一起就好"]
+          },
+          {
+            text: "如果要在國內來一場說走就走的兩天一夜，首選是？",
+            options: ["🌊 墾丁／花東看海", "⛰️ 阿里山／清境避暑", "🏮 台南吃爆小吃", "♨️ 礁溪／北投泡溫泉"]
+          }
+        ]
+      },
+      {
+        category: "🍜 吃貨與生活選擇",
+        emoji: "🍜",
+        items: [
+          {
+            text: "半夜 11 點突然肚子餓，第一直覺會點什麼宵夜？",
+            options: ["🍗 鹽酥雞配手搖飲", "🍜 泡麵加蛋加青菜", "🍔 麥當勞／速食炸雞", "🍲 滷味或熱騰騰鍋燒麵"]
+          },
+          {
+            text: "今天突然想犒賞自己吃大餐，第一選擇是哪一類？",
+            options: ["🥩 頂級燒肉／牛排", "🍣 日式料理／生魚片", "🍲 麻辣鍋／壽喜燒", "🍝 氣氛餐酒館／義式"]
+          },
+          {
+            text: "喝咖啡或手搖飲時，比較常點的路線是？",
+            options: ["🧋 經典珍奶／鮮奶茶", "🍵 無糖純茶／烏龍綠", "☕ 拿鐵／美式咖啡", "🍋 果茶／多多酸甜系"]
+          },
+          {
+            text: "吃火鍋時，以下哪一件事絕對不能妥協？",
+            options: ["🍅 芋頭絕對不能下鍋", "🌶️ 一定要有辣或沾沙茶", "🥬 先煮菜再煮肉才健康", "🥩 肉片就是要一開始就涮爆"]
+          }
+        ]
+      },
+      {
+        category: "🎮 假日耍廢與興趣",
+        emoji: "🎮",
+        items: [
+          {
+            text: "週末兩天完全沒事，最理想的充電行程是？",
+            options: ["🛋️ 宅在家追劇睡到飽", "☕ 找咖啡廳聊天吃早午餐", "🏕️ 戶外踏青／露營運動", "🎬 逛街看電影吃大餐"]
+          },
+          {
+            text: "如果兩個人要挑一部電影來看，首選哪種片型？",
+            options: ["😂 爆笑喜劇片", "🕵️ 燒腦懸疑／推理片", "💥 爽快動作／科幻大片", "🥹 溫馨感人／愛情片"]
+          },
+          {
+            text: "放假早上沒有鬧鐘，通常會睡到幾點起床？",
+            options: ["🌅 8 點前早起派", "☀️ 9～10 點剛剛好", "🕛 中午 12 點直接吃午餐", "🌙 下午才醒的夜貓子"]
+          },
+          {
+            text: "收到一筆 5,000 元意外獎金，兩人一起花會拿去？",
+            options: ["🍽️ 直接吃一頓豪華大餐", "🛍️ 去買彼此想要的禮物", "💆 一起去按摩 SPA 放鬆", "💰 存起來當下次旅遊基金"]
+          }
+        ]
+      },
+      {
+        category: "🧠 默契靈魂拷問",
+        emoji: "🧠",
+        items: [
+          {
+            text: "如果突然中了 1,000 萬樂透（扣稅後），第一個念頭是？",
+            options: ["✈️ 立刻請長假環遊世界", "📈 買房／全丟投資理財", "🎁 帶對方去血拚吃好料", "🤫 全部存起來假裝沒發生"]
+          },
+          {
+            text: "兩個人意見不合或小吵架時，最有效的破冰方式是？",
+            options: ["🧊 先冷靜 10 分鐘再聊", "💬 當下馬上講開不隔夜", "🍰 買對方愛吃的食物來哄", "😂 開個玩笑或抱一下就沒事"]
+          },
+          {
+            text: "約出門聚會或約會時，最不能忍受對方哪一件事？",
+            options: ["⏰ 遲到超過半小時", "📱 見面還一直狂滑手機", "🔄 臨時說要改行程", "🤷 問吃什麼都說「都可以」"]
+          },
+          {
+            text: "如果被困在無人島 3 天，只能帶一樣東西會選？",
+            options: ["📱 滿電有網路的手機", "🔪 萬用求生刀＋打火機", "⛺ 超舒適帳篷與防蚊液", "🍫 一大箱最愛的零食飲料"]
+          }
+        ]
+      },
+      {
+        category: "✨ 腦洞與未來想像",
+        emoji: "✨",
+        items: [
+          {
+            text: "如果可以擁有一種超能力，你會選哪一個？",
+            options: ["⚡ 瞬間移動（免通勤免機票）", "⏳ 時間暫停／回到過去", "🧠 讀心術（知道別人在想啥）", "💸 點石成金（永遠不缺錢）"]
+          },
+          {
+            text: "如果兩個人要一起養一隻寵物，首選會是？",
+            options: ["🐶 熱情忠心的狗狗", "🐱 高冷可愛的貓咪", "🐹 療癒小倉鼠／兔子", "🪴 還是養多肉植物就好"]
+          },
+          {
+            text: "如果可以交換身分體驗一天，最想變成？",
+            options: ["🎤 世界級巨星開演唱會", "🚀 太空人去外太空看地球", "👑 超級富豪體驗一天", "🐱 自己家的貓狗整天睡覺"]
+          },
+          {
+            text: "如果要用一個詞形容我們兩個人的組合，最貼切的是？",
+            options: ["🔥 最佳神隊友", "🤣 搞笑雙人組", "🍕 吃貨好夥伴", "💫 互補靈魂拍檔"]
+          }
+        ]
+      }
+    ];
+
+    const ALL_CHOICE_QUESTIONS = CHOICE_QUESTION_BANK.flatMap(g => g.items);
+
+    /*************************************************************************
+     * 4. 內建「自由問答」題庫（25 題精選，已通用化適用於夫妻／戀人／好友／兄弟）
+     *************************************************************************/
+    const TEXT_QUESTION_BANK = [
+      {
+        category: "一、日常習慣與小怪癖",
+        emoji: "🪥",
+        items: [
+          "對方最常忘記帶出門的東西是什麼？",
+          "對方滑手機時，最常點開的第一個 App 是什麼？",
+          "對方壓力大或心情不好時，最明顯的一個小動作或徵兆是？",
+          "對方吃便當或點餐時，絕對不會碰（或一定會挑掉）的食物是？",
+          "對方洗澡／出門準備平均要花幾分鐘？（誤差 5 分鐘內算對）"
+        ]
+      },
+      {
+        category: "二、共同回憶與里程碑",
+        emoji: "💌",
+        items: [
+          "我們印象最深刻的一次單獨約會／聚會去了哪裡（或吃了什麼）？",
+          "對方曾經送過你（或為你做過）最讓你感動的一件事／禮物是？",
+          "兩個人一起去過的地方中，對方最想再去一次的是哪裡？",
+          "我們認識以來最荒謬、但現在想起來還是會大笑的一件事是？",
+          "對方最常穿（或最喜歡）哪一種風格／顏色的衣服？"
+        ]
+      },
+      {
+        category: "三、吃貨與生活品味",
+        emoji: "🍜",
+        items: [
+          "深夜 11 點突然想吃宵夜，對方第一個喊出來的食物會是？",
+          "手搖飲店站在櫃檯前，對方最常點的品項（含甜度冰塊）是？",
+          "如果今晚不用管預算跟熱量，對方最想吃哪一家餐廳？",
+          "週末兩天完全放空，對方最理想的「廢在家」行程是？",
+          "去超市或賣場逛街時，對方最容易「手滑」放進購物車的東西是？"
+        ]
+      },
+      {
+        category: "四、默契吐槽與真心話",
+        emoji: "😂",
+        items: [
+          "我們意見不合時，通常是誰先讓步／用什麼方式破冰？",
+          "對方嘴上常說「下次一定…」，但最容易拖延的一件事是？",
+          "對方最常掛在嘴邊的一句口頭禪是什麼？",
+          "如果突然中了 100 萬樂透（扣稅後），對方第一個念頭會拿來幹嘛？",
+          "在對方眼裡，你最大的優點是什麼？"
+        ]
+      },
+      {
+        category: "五、腦洞想像與未來",
+        emoji: "✨",
+        items: [
+          "如果現在立刻能飛出國 5 天，對方最想去哪個國家？",
+          "如果可以許一個「對方無條件答應」的願望，對方會許什麼？",
+          "十年後的今天，你覺得我們兩個正在做什麼？",
+          "用一個動物來形容對方，你覺得對方會選哪一種？",
+          "對方最希望你接下來一年多做（或少做）的一件事是？"
+        ]
+      }
+    ];
+
+    const ALL_TEXT_QUESTIONS = TEXT_QUESTION_BANK.flatMap(g => g.items);
+
+    const PRESET_MUSIC = [
+      { label: "浪漫鋼琴輕音樂", url: "https://www.youtube.com/watch?v=4Tr0otuiQuU", id: "4Tr0otuiQuU" },
+      { label: "咖啡廳爵士微醺", url: "https://www.youtube.com/watch?v=Dx5qFachd3A", id: "Dx5qFachd3A" },
+      { label: "溫馨派對氛圍", url: "https://www.youtube.com/watch?v=1ZYbU82GVz4", id: "1ZYbU82GVz4" }
+    ];
+
+    const WAITING_QUOTES = [
+      "正在絞盡腦汁挑選考驗彼此默契的題目中… 💭",
+      "貼心提醒：太難的題目可能會導致今晚要兌現小約定喔 😆",
+      "空氣中瀰漫著緊張又好笑的派對氣氛 ✨",
+      "偷偷猜一下，對方會不會出「出國要去哪」這題？ ✈️"
+    ];
+
+    const SESSION_KEY = "couple_sync_party_session_v2";
+    const OPTION_LABELS = ["A", "B", "C", "D"];
+
+    /*************************************************************************
+     * 5. 資料庫抽象層（Firebase RTDB / 本機 BroadcastChannel 體驗模式）
+     *************************************************************************/
+    const DB = (() => {
+      const isConfigured =
+        FIREBASE_CONFIG.apiKey &&
+        !FIREBASE_CONFIG.apiKey.includes("YOUR_") &&
+        FIREBASE_CONFIG.databaseURL &&
+        !FIREBASE_CONFIG.databaseURL.includes("YOUR_");
+
+      let mode = isConfigured ? "firebase" : "local";
+      let fbDb = null;
+
+      if (isConfigured && typeof firebase !== "undefined") {
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          fbDb = firebase.database();
+        } catch (e) {
+          console.warn("Firebase 初始化失敗，自動切換為本機體驗模式：", e);
+          mode = "local";
+        }
+      }
+
+      const LOCAL_PREFIX = "csp_room_v2_";
+      const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("couple_sync_party_bc_v2") : null;
+      const localListeners = new Map();
+
+      function readLocalRoom(roomId) {
+        try {
+          const raw = localStorage.getItem(LOCAL_PREFIX + roomId);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function writeLocalRoom(roomId, data) {
+        if (data === null) localStorage.removeItem(LOCAL_PREFIX + roomId);
+        else localStorage.setItem(LOCAL_PREFIX + roomId, JSON.stringify(data));
+        notifyLocal(roomId, data);
+        if (bc) bc.postMessage({ roomId, data });
+      }
+
+      function notifyLocal(roomId, data) {
+        const set = localListeners.get(roomId);
+        if (set) set.forEach(cb => cb(data));
+      }
+
+      if (bc) {
+        bc.onmessage = (ev) => {
+          if (ev.data && ev.data.roomId) notifyLocal(ev.data.roomId, ev.data.data);
+        };
+      }
+      window.addEventListener("storage", (ev) => {
+        if (ev.key && ev.key.startsWith(LOCAL_PREFIX)) {
+          const roomId = ev.key.slice(LOCAL_PREFIX.length);
+          notifyLocal(roomId, ev.newValue ? JSON.parse(ev.newValue) : null);
+        }
+      });
+
+      function setDeep(obj, pathParts, value) {
+        let cur = obj;
+        for (let i = 0; i < pathParts.length - 1; i++) {
+          const k = pathParts[i];
+          if (typeof cur[k] !== "object" || cur[k] === null) cur[k] = {};
+          cur = cur[k];
+        }
+        const last = pathParts[pathParts.length - 1];
+        if (value === null) delete cur[last];
+        else cur[last] = value;
+      }
+
+      return {
+        isFirebase: () => mode === "firebase",
+        async getRoom(roomId) {
+          if (mode === "firebase") {
+            const snap = await fbDb.ref(`rooms/${roomId}`).get();
+            return snap.exists() ? snap.val() : null;
+          }
+          return readLocalRoom(roomId);
+        },
+        async setRoom(roomId, data) {
+          if (mode === "firebase") await fbDb.ref(`rooms/${roomId}`).set(data);
+          else writeLocalRoom(roomId, data);
+        },
+        async updatePath(roomId, subPath, value) {
+          if (mode === "firebase") {
+            await fbDb.ref(`rooms/${roomId}/${subPath}`).set(value);
+          } else {
+            const room = readLocalRoom(roomId) || {};
+            setDeep(room, subPath.split("/"), value);
+            writeLocalRoom(roomId, room);
+          }
+        },
+        async patchPath(roomId, subPath, patchObj) {
+          if (mode === "firebase") {
+            await fbDb.ref(`rooms/${roomId}/${subPath}`).update(patchObj);
+          } else {
+            const room = readLocalRoom(roomId) || {};
+            const parts = subPath.split("/");
+            let cur = room;
+            for (const p of parts) {
+              if (typeof cur[p] !== "object" || cur[p] === null) cur[p] = {};
+              cur = cur[p];
+            }
+            Object.assign(cur, patchObj);
+            writeLocalRoom(roomId, room);
+          }
+        },
+        async deleteRoom(roomId) {
+          if (mode === "firebase") await fbDb.ref(`rooms/${roomId}`).remove();
+          else writeLocalRoom(roomId, null);
+        },
+        subscribeRoom(roomId, cb) {
+          if (mode === "firebase") {
+            const ref = fbDb.ref(`rooms/${roomId}`);
+            const handler = (snap) => cb(snap.exists() ? snap.val() : null);
+            ref.on("value", handler);
+            return () => ref.off("value", handler);
+          } else {
+            if (!localListeners.has(roomId)) localListeners.set(roomId, new Set());
+            localListeners.get(roomId).add(cb);
+            setTimeout(() => cb(readLocalRoom(roomId)), 0);
+            return () => {
+              const set = localListeners.get(roomId);
+              if (set) set.delete(cb);
+            };
+          }
+        }
+      };
+    })();
+
+    /*************************************************************************
+     * 6. Web Audio API 互動音效引擎
+     *************************************************************************/
+    const SFX = (() => {
+      let ctx = null;
+      let muted = false;
+      let lastScratchTime = 0;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, duration, type = "sine", vol = 0.14, delay = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+        gain.gain.setValueAtTime(0.0001, c.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(c.currentTime + delay);
+        osc.stop(c.currentTime + delay + duration + 0.02);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          const btn = document.getElementById("btn-sfx-toggle");
+          if (btn) btn.textContent = muted ? "🔇" : "🔊";
+          UI.toast(muted ? "互動音效已靜音" : "互動音效已開啟");
+        },
+        tick() { tone(880, 0.07, "triangle", 0.12); },
+        submit() {
+          tone(523.25, 0.12, "sine", 0.14, 0);
+          tone(783.99, 0.18, "sine", 0.14, 0.09);
+        },
+        flip() {
+          tone(440, 0.09, "sine", 0.1, 0);
+          tone(659.25, 0.14, "sine", 0.12, 0.06);
+        },
+        match() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.25, "triangle", 0.16, i * 0.08));
+        },
+        miss() {
+          const c = ensureCtx();
+          if (!c) return;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(340, c.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(140, c.currentTime + 0.35);
+          gain.gain.setValueAtTime(0.09, c.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.38);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start();
+          osc.stop(c.currentTime + 0.4);
+        },
+        scratch() {
+          const now = Date.now();
+          if (now - lastScratchTime < 90) return;
+          lastScratchTime = now;
+          const c = ensureCtx();
+          if (!c) return;
+          const bufferSize = c.sampleRate * 0.05;
+          const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+          const noise = c.createBufferSource();
+          noise.buffer = buffer;
+          const filter = c.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = 2600;
+          const gain = c.createGain();
+          gain.gain.setValueAtTime(0.08, c.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.05);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          noise.start();
+        },
+        celebrate() {
+          [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.45, "triangle", 0.16, i * 0.09));
+        }
+      };
+    })();
+
+    /*************************************************************************
+     * 7. YouTube 背景音樂引擎
+     *************************************************************************/
+    const MusicEngine = (() => {
+      let player = null;
+      let apiReady = false;
+      let currentVideoId = "";
+      let isPlaying = false;
+      let volume = 40;
+      let pendingPlayId = "";
+
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+
+      window.onYouTubeIframeAPIReady = () => {
+        apiReady = true;
+        if (pendingPlayId) {
+          initOrLoad(pendingPlayId, true);
+          pendingPlayId = "";
+        }
+      };
+
+      function parseYouTubeId(input) {
+        if (!input) return "";
+        const str = input.trim();
+        if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
+        const patterns = [
+          /(?:youtube\.com\/watch\?v=|music\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
+          /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+          /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+          /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/
+        ];
+        for (const p of patterns) {
+          const m = str.match(p);
+          if (m && m[1]) return m[1];
+        }
+        return "";
+      }
+
+      function updateBtnUI() {
+        const btn = document.getElementById("btn-yt-toggle");
+        if (btn) btn.textContent = isPlaying ? "⏸" : "▶";
+      }
+
+      function initOrLoad(videoId, autoPlay) {
+        if (!videoId) return;
+        currentVideoId = videoId;
+        if (!apiReady || typeof YT === "undefined" || !YT.Player) {
+          pendingPlayId = videoId;
+          return;
+        }
+        if (!player) {
+          player = new YT.Player("yt-player", {
+            height: "2",
+            width: "2",
+            videoId,
+            playerVars: { autoplay: autoPlay ? 1 : 0, loop: 1, playlist: videoId, playsinline: 1, controls: 0 },
+            events: {
+              onReady: (e) => {
+                e.target.setVolume(volume);
+                if (autoPlay) { e.target.playVideo(); isPlaying = true; updateBtnUI(); }
+              },
+              onStateChange: (e) => {
+                if (e.data === YT.PlayerState.ENDED) e.target.playVideo();
+                isPlaying = e.data === YT.PlayerState.PLAYING;
+                updateBtnUI();
+              }
+            }
+          });
+        } else {
+          player.loadVideoById({ videoId });
+          player.setVolume(volume);
+          if (autoPlay) { player.playVideo(); isPlaying = true; }
+          updateBtnUI();
+        }
+      }
+
+      return {
+        parseYouTubeId,
+        play(videoId) { if (videoId) initOrLoad(videoId, true); },
+        toggle() {
+          if (!currentVideoId) { UI.openMusicModal(); return; }
+          if (!player) { initOrLoad(currentVideoId, true); return; }
+          if (isPlaying) { player.pauseVideo(); isPlaying = false; }
+          else { player.playVideo(); isPlaying = true; }
+          updateBtnUI();
+        },
+        setVolume(val) {
+          volume = Number(val);
+          if (player && player.setVolume) player.setVolume(volume);
+        },
+        stop() {
+          if (player && player.stopVideo) player.stopVideo();
+          isPlaying = false;
+          updateBtnUI();
+        }
+      };
+    })();
+
+    /*************************************************************************
+     * 8. 預設派對紀念插畫（未上傳照片時的保底圖）
+     *************************************************************************/
+    function getDefaultPartyImage(title = "默契派對大成功", subtitle = "Best Team Ever", blessing = "謝謝你一直都在，今晚超開心 ✨") {
+      const c = document.createElement("canvas");
+      c.width = 900;
+      c.height = 675;
+      const ctx = c.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 900, 675);
+      grad.addColorStop(0, "#FCEAE8");
+      grad.addColorStop(0.5, "#F9D6C8");
+      grad.addColorStop(1, "#E8B4A0");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 900, 675);
+
+      const circles = [
+        [150, 140, 110, "rgba(255,255,255,0.28)"],
+        [760, 120, 140, "rgba(255,255,255,0.22)"],
+        [720, 560, 120, "rgba(232,93,117,0.12)"],
+        [180, 520, 90, "rgba(212,163,115,0.22)"]
+      ];
+      circles.forEach(([x, y, r, col]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+      });
+
+      ctx.strokeStyle = "rgba(212,163,115,0.75)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(36, 36, 828, 603);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(48, 48, 804, 579);
+
+      // Decorative Sparkle Star / Emblem
+      ctx.fillStyle = "#E85D75";
+      ctx.font = "96px 'Noto Sans TC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✨🎉✨", 450, 265);
+
+      ctx.fillStyle = "#2D2424";
+      ctx.font = "bold 50px 'Noto Sans TC', serif";
+      ctx.fillText(title, 450, 395);
+
+      ctx.fillStyle = "#7D5A50";
+      ctx.font = "italic 34px Georgia, serif";
+      ctx.fillText(subtitle, 450, 460);
+
+      ctx.fillStyle = "#E85D75";
+      ctx.font = "600 24px 'Noto Sans TC', sans-serif";
+      ctx.fillText(blessing, 450, 540);
+
+      return c.toDataURL("image/png");
+    }
+
+    function compressImageToBase64(file, maxSide = 800, quality = 0.65) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w > h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+              else { w = Math.round((w * maxSide) / h); h = maxSide; }
+            }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /*************************************************************************
+     * 9. 全域狀態與工具函式
+     *************************************************************************/
+    const State = {
+      roomId: null,
+      role: null,
+      isHost: false,
+      room: null,
+      unsub: null,
+      localPhotoDataUrl: "",
+      syncPhotoToGuest: false,
+      renderedViewKey: "",
+      activeQBankTargetIndex: 0,
+      qBankTab: "choice",
+      draftItems: [],     // Local editing state for CREATING (5 items: { type, text, options })
+      selectedChoice: "", // Local selected option in ANSWERING choice mode
+      timerInterval: null,
+      lastTickSec: -1,
+      autoAdvanceLock: false,
+      timeoutSubmitLock: false,
+      revealedTriggered: false,
+      wakeLock: null
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !State.wakeLock) {
+          State.wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch {}
+    }
+
+    function computeScore(room) {
+      if (!room || !room.judgments) return 0;
+      return Object.values(room.judgments).filter(Boolean).length;
+    }
+
+    function getAvatars(room) {
+      const preset = RELATION_PRESETS[room?.meta?.relation || "couple"] || RELATION_PRESETS.couple;
+      return {
+        p1: room?.players?.p1?.avatar || preset.p1Avatar,
+        p2: room?.players?.p2?.avatar || preset.p2Avatar
+      };
+    }
+
+    function getScoreTier(score) {
+      if (score >= 9) {
+        return {
+          badge: "👑 9～10 分",
+          title: "靈魂拍檔天花板",
+          desc: "根本是彼此肚子裡的蛔蟲！這份默契簡直無敵，全場直接起立鼓掌！",
+          color: "text-rosecoral"
+        };
+      }
+      if (score >= 6) {
+        return {
+          badge: "💖 6～8 分",
+          title: "黃金默契搭檔",
+          desc: "偶爾小漏拍，但這就是相處最可愛的地方！你們真的超懂彼此！",
+          color: "text-rosecoral"
+        };
+      }
+      if (score >= 3) {
+        return {
+          badge: "😆 3～5 分",
+          title: "歡喜冤家組",
+          desc: "笑料百出，今晚需要好好促膝長談（順便兌現小約定）！",
+          color: "text-amber-600"
+        };
+      }
+      return {
+        badge: "🛸 0～2 分",
+        title: "平行宇宙搭檔",
+        desc: "恭喜解鎖「重新認識彼此」成就，小懲罰直接加倍！",
+        color: "text-purple-600"
+      };
+    }
+
+    /*************************************************************************
+     * 10. UI 輔助元件（Toast、雙頁籤題庫抽屜、音樂彈窗）
+     *************************************************************************/
+    const UI = {
+      toast(msg, type = "info") {
+        const box = document.getElementById("toast-container");
+        const el = document.createElement("div");
+        const bg = type === "error" ? "bg-red-600 text-white" : "bg-warmdark/90 text-white";
+        el.className = `${bg} px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium shadow-lg backdrop-blur-md transition-all duration-300 opacity-0 translate-y-2`;
+        el.textContent = msg;
+        box.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove("opacity-0", "translate-y-2"));
+        setTimeout(() => {
+          el.classList.add("opacity-0", "translate-y-2");
+          setTimeout(() => el.remove(), 300);
+        }, 2600);
+      },
+
+      openQBankModal(targetIdx) {
+        State.activeQBankTargetIndex = targetIdx;
+        const item = State.draftItems[targetIdx];
+        State.qBankTab = item?.type === "text" ? "text" : "choice";
+        this.renderQBankList();
+        document.getElementById("qbank-modal").classList.remove("hidden");
+      },
+
+      switchQBankTab(tab) {
+        State.qBankTab = tab;
+        this.renderQBankList();
+      },
+
+      renderQBankList() {
+        const tabChoice = document.getElementById("qbank-tab-choice");
+        const tabText = document.getElementById("qbank-tab-text");
+        const isChoice = State.qBankTab === "choice";
+
+        tabChoice.className = `flex-1 py-2.5 rounded-t-xl text-sm font-bold border-b-2 transition ${
+          isChoice ? "border-rosecoral text-rosecoral bg-blush/40" : "border-transparent text-warmdark/55 hover:text-warmdark"
+        }`;
+        tabText.className = `flex-1 py-2.5 rounded-t-xl text-sm font-bold border-b-2 transition ${
+          !isChoice ? "border-rosecoral text-rosecoral bg-blush/40" : "border-transparent text-warmdark/55 hover:text-warmdark"
+        }`;
+
+        const list = document.getElementById("qbank-list");
+        const usedTexts = State.draftItems.map(d => d.text.trim());
+
+        if (isChoice) {
+          list.innerHTML = CHOICE_QUESTION_BANK.map((group, gIdx) => `
+            <div>
+              <h4 class="text-sm font-bold text-rosecoral mb-2 flex items-center gap-1.5">
+                <span>${group.emoji}</span><span>${group.category}</span>
+              </h4>
+              <div class="space-y-2">
+                ${group.items.map((item, iIdx) => {
+                  const used = usedTexts.includes(item.text);
+                  return `
+                    <button onclick="App.pickChoiceFromBank(${gIdx}, ${iIdx})"
+                      class="w-full text-left p-3.5 rounded-2xl border transition ${
+                        used ? "bg-gray-100 border-gray-200 text-warmdark/45" : "bg-white border-champagne/30 hover:border-rosecoral hover:bg-blush/40 text-warmdark"
+                      }">
+                      <div class="flex items-start justify-between gap-2 mb-2">
+                        <span class="font-bold text-sm">${escapeHtml(item.text)}</span>
+                        <span class="text-xs shrink-0 ${used ? "text-gray-400" : "text-rosecoral font-bold"}">${used ? "已使用" : "選用"}</span>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${item.options.map((opt, oi) => `
+                          <span class="text-[11px] px-2 py-0.5 rounded-lg bg-cream border border-champagne/25 text-warmdark/75">${OPTION_LABELS[oi]}. ${escapeHtml(opt)}</span>
+                        `).join("")}
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `).join("");
+        } else {
+          list.innerHTML = TEXT_QUESTION_BANK.map(group => `
+            <div>
+              <h4 class="text-sm font-bold text-rosecoral mb-2 flex items-center gap-1.5">
+                <span>${group.emoji}</span><span>${group.category}</span>
+              </h4>
+              <div class="space-y-1.5">
+                ${group.items.map(q => {
+                  const used = usedTexts.includes(q);
+                  return `
+                    <button onclick="App.pickTextFromBank(${JSON.stringify(q).replace(/"/g, '&quot;')})"
+                      class="w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition flex items-center justify-between gap-2 ${
+                        used ? "bg-gray-100 border-gray-200 text-warmdark/45" : "bg-white border-champagne/30 hover:border-rosecoral hover:bg-blush/50 text-warmdark"
+                      }">
+                      <span>${escapeHtml(q)}</span>
+                      <span class="text-xs shrink-0 ${used ? "text-gray-400" : "text-rosecoral font-bold"}">${used ? "已使用" : "選用"}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `).join("");
+        }
+      },
+
+      closeQBankModal() {
+        document.getElementById("qbank-modal").classList.add("hidden");
+      },
+
+      openMusicModal() {
+        const input = document.getElementById("modal-yt-input");
+        input.value = State.room?.meta?.youtubeId ? `https://youtu.be/${State.room.meta.youtubeId}` : "";
+        document.getElementById("music-modal").classList.remove("hidden");
+      },
+
+      closeMusicModal() {
+        document.getElementById("music-modal").classList.add("hidden");
+      },
+
+      fillPresetMusic(inputId, idx) {
+        const el = document.getElementById(inputId);
+        if (el && PRESET_MUSIC[idx]) {
+          el.value = PRESET_MUSIC[idx].url;
+          el.dispatchEvent(new Event("input"));
+        }
+      },
+
+      async applyMusicModal() {
+        const raw = document.getElementById("modal-yt-input").value.trim();
+        const vid = MusicEngine.parseYouTubeId(raw);
+        if (!vid) {
+          UI.toast("無法解析 YouTube 連結，請檢查網址格式", "error");
+          return;
+        }
+        if (State.roomId) await DB.updatePath(State.roomId, "meta/youtubeId", vid);
+        MusicEngine.play(vid);
+        UI.closeMusicModal();
+        UI.toast("🎵 已更換並開始播放背景音樂");
+      },
+
+      showTransition(title, sub, durationMs = 2400) {
+        const overlay = document.getElementById("transition-overlay");
+        document.getElementById("transition-title").textContent = title;
+        document.getElementById("transition-sub").textContent = sub;
+        overlay.classList.remove("hidden");
+        setTimeout(() => overlay.classList.add("hidden"), durationMs);
+      }
+    };
+
+    /*************************************************************************
+     * 11. 核心應用邏輯（狀態機、事件處理、畫面渲染）
+     *************************************************************************/
+    const App = {
+      init() {
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = (params.get("room") || "").trim().toUpperCase();
+
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch {}
+
+        if (urlRoom) {
+          if (saved && saved.roomId === urlRoom && saved.role) {
+            this.enterRoom(urlRoom, saved.role, saved.isHost);
+          } else {
+            this.renderJoinByUrl(urlRoom);
+          }
+          return;
+        }
+
+        if (saved && saved.roomId && saved.role) {
+          DB.getRoom(saved.roomId).then(room => {
+            if (room) {
+              UI.toast(`已為你恢復房間 ${saved.roomId} 的進度 ✨`);
+              this.enterRoom(saved.roomId, saved.role, saved.isHost);
+            } else {
+              localStorage.removeItem(SESSION_KEY);
+              this.renderLanding();
+            }
+          });
+          return;
+        }
+
+        this.renderLanding();
+      },
+
+      saveSession() {
+        if (!State.roomId || !State.role) return;
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ roomId: State.roomId, role: State.role, isHost: State.isHost }));
+      },
+
+      clearSession() { localStorage.removeItem(SESSION_KEY); },
+
+      confirmLeaveRoom() {
+        if (!confirm("確定要離開目前的派對房間嗎？")) return;
+        this.leaveRoom();
+      },
+
+      leaveRoom() {
+        if (State.unsub) State.unsub();
+        clearInterval(State.timerInterval);
+        MusicEngine.stop();
+        State.roomId = null;
+        State.role = null;
+        State.isHost = false;
+        State.room = null;
+        State.draftItems = [];
+        State.selectedChoice = "";
+        State.renderedViewKey = "";
+        State.revealedTriggered = false;
+        this.clearSession();
+        document.getElementById("top-bar").classList.add("hidden");
+        window.history.replaceState({}, "", window.location.pathname);
+        this.renderLanding();
+      },
+
+      /* -------------------------------------------------------------------
+       * 階段 0：首頁入口（Landing Page）
+       * ------------------------------------------------------------------- */
+      renderLanding() {
+        document.getElementById("top-bar").classList.add("hidden");
+        const app = document.getElementById("app");
+        const isFb = DB.isFirebase();
+
+        app.innerHTML = `
+          <div class="w-full max-w-3xl mx-auto text-center animate-pop">
+            ${!isFb ? `
+              <div class="mb-6 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm shadow-sm">
+                <span>⚡ 目前為<b>本機體驗模式</b>（免 Firebase，可開多分頁實測）</span>
+                <button onclick="document.getElementById('setup-modal').classList.remove('hidden')" class="underline font-bold text-rosecoral hover:opacity-80">查看 Firebase 連線教學</button>
+              </div>
+            ` : `
+              <div class="mb-5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Firebase 即時同步已就緒
+              </div>
+            `}
+
+            <div class="mb-8">
+              <p class="font-serif italic text-champagne text-lg sm:text-xl tracking-wide mb-1">Sync Party Edition</p>
+              <h1 class="text-3xl sm:text-5xl font-black text-warmdark tracking-tight mb-3">
+                默契大考驗 <span class="text-rosecoral">✨</span>
+              </h1>
+              <p class="text-sm sm:text-base text-warmdark/70 max-w-xl mx-auto leading-relaxed">
+                夫妻、戀人、閨蜜、好兄弟都能玩！支援<b>「☑️ 默契選擇題」</b>與<b>「✍️ 自由問答題」</b>雙題型，互相出題、60 秒同步盲答、3D 翻牌吐槽，最後一起刮開驚喜彩蛋！
+              </p>
+              <div class="mt-3 flex flex-wrap justify-center gap-1.5 text-xs">
+                <span class="px-2.5 py-1 rounded-full bg-white/80 border border-champagne/30">💑 夫妻／情侶</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/80 border border-champagne/30">💘 戀人約會</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/80 border border-champagne/30">👯 閨蜜好友</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/80 border border-champagne/30">🤜🤛 兄弟死黨</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-8 text-left">
+              <button onclick="App.createRoom('bigscreen')" class="group party-card rounded-3xl p-6 sm:p-7 hover:border-rosecoral/60 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+                <div>
+                  <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rosecoral to-pink-400 text-white text-2xl flex items-center justify-center shadow-md mb-4 group-hover:scale-105 transition">
+                    📺
+                  </div>
+                  <div class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blush text-rosecoral mb-2">模式 A・3 裝置推薦</div>
+                  <h2 class="text-xl font-black text-warmdark mb-2">開啟大屏派對（平板／電腦）</h2>
+                  <p class="text-xs sm:text-sm text-warmdark/70 leading-relaxed">
+                    客廳平板或電腦當主控大螢幕（播音樂、顯示題目選項與倒數、刮刮樂），兩位玩家各自用手機掃碼出題與作答！
+                  </p>
+                </div>
+                <div class="mt-5 text-sm font-bold text-rosecoral flex items-center gap-1 group-hover:gap-2 transition-all">
+                  建立大屏房間 <span>→</span>
+                </div>
+              </button>
+
+              <button onclick="App.createRoom('two_phone')" class="group party-card rounded-3xl p-6 sm:p-7 hover:border-champagne hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+                <div>
+                  <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-champagne to-amber-500 text-white text-2xl flex items-center justify-center shadow-md mb-4 group-hover:scale-105 transition">
+                    📱
+                  </div>
+                  <div class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-2">模式 B・2 支手機即可玩</div>
+                  <h2 class="text-xl font-black text-warmdark mb-2">雙手機直接玩（免大屏）</h2>
+                  <p class="text-xs sm:text-sm text-warmdark/70 leading-relaxed">
+                    餐廳聚會、咖啡廳約會、旅行途中都能馬上開局！由你開房兼玩家 1，傳連結邀對方加入，即時同步揭曉默契！
+                  </p>
+                </div>
+                <div class="mt-5 text-sm font-bold text-amber-700 flex items-center gap-1 group-hover:gap-2 transition-all">
+                  開房並擔任玩家 1 <span>→</span>
+                </div>
+              </button>
+            </div>
+
+            <div class="party-card rounded-2xl p-4 sm:p-5 max-w-md mx-auto">
+              <p class="text-xs font-bold text-warmdark/65 mb-2.5">已經有房間代碼了？直接輸入加入：</p>
+              <div class="flex gap-2">
+                <input id="join-code-input" type="text" maxlength="6" placeholder="輸入 6 碼代碼（如 A7K9P2）"
+                  class="flex-1 uppercase tracking-widest font-bold text-center px-4 py-3 rounded-xl border border-champagne/40 bg-white focus:outline-none focus:border-rosecoral text-sm"
+                  onkeydown="if(event.key==='Enter') App.handleManualJoin()" />
+                <button onclick="App.handleManualJoin()" class="px-5 py-3 rounded-xl bg-warmdark text-white font-bold text-sm hover:bg-rosecoral transition shrink-0">
+                  加入房間
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      async createRoom(mode) {
+        const roomId = generateRoomCode();
+        const isTwoPhone = mode === "two_phone";
+        const preset = RELATION_PRESETS.couple;
+        const initialData = {
+          meta: {
+            mode,
+            relation: preset.id,
+            questionMode: "choice", // "choice" | "mixed" | "text"
+            status: "LOBBY",
+            createdAt: Date.now(),
+            title: preset.title,
+            youtubeId: "",
+            punishment: preset.punishment,
+            currentQuestionIndex: 0,
+            timerEndAt: 0,
+            revealStep: "HIDDEN"
+          },
+          players: {
+            p1: { role: "p1", name: preset.p1Name, avatar: preset.p1Avatar, joined: isTwoPhone, readyToPlay: false, questionCount: 0 },
+            p2: { role: "p2", name: preset.p2Name, avatar: preset.p2Avatar, joined: false, readyToPlay: false, questionCount: 0 }
+          },
+          questions: [],
+          answers: {},
+          judgments: {},
+          scratch: { revealed: false, photoBase64: "" }
+        };
+
+        await DB.setRoom(roomId, initialData);
+        requestWakeLock();
+        const role = isTwoPhone ? "p1" : "host";
+        this.enterRoom(roomId, role, true);
+      },
+
+      async handleManualJoin() {
+        const code = (document.getElementById("join-code-input")?.value || "").trim().toUpperCase();
+        if (code.length < 4) { UI.toast("請輸入完整的 6 碼房間代碼", "error"); return; }
+        const room = await DB.getRoom(code);
+        if (!room) { UI.toast(`找不到房間 ${code}，請確認代碼是否正確`, "error"); return; }
+        this.renderJoinByUrl(code, room);
+      },
+
+      async renderJoinByUrl(roomId, preloadedRoom = null) {
+        const room = preloadedRoom || (await DB.getRoom(roomId));
+        const app = document.getElementById("app");
+        document.getElementById("top-bar").classList.add("hidden");
+
+        if (!room) {
+          app.innerHTML = `
+            <div class="party-card max-w-md mx-auto rounded-3xl p-8 text-center">
+              <div class="text-5xl mb-3">🔍</div>
+              <h2 class="text-xl font-black mb-2">找不到房間 ${escapeHtml(roomId)}</h2>
+              <p class="text-sm text-warmdark/70 mb-6">房間可能已結束並清除，或連結代碼有誤。</p>
+              <button onclick="App.leaveRoom()" class="w-full py-3 rounded-xl bg-rosecoral text-white font-bold">回到首頁</button>
+            </div>
+          `;
+          return;
+        }
+
+        const p1 = room.players?.p1 || { name: "玩家 1", joined: false };
+        const p2 = room.players?.p2 || { name: "玩家 2", joined: false };
+        const avatars = getAvatars(room);
+        const isTwoPhone = room.meta?.mode === "two_phone";
+
+        app.innerHTML = `
+          <div class="party-card max-w-md mx-auto w-full rounded-3xl p-6 sm:p-8 text-center animate-pop">
+            <div class="inline-block px-3.5 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold tracking-widest mb-3">
+              房間 ${escapeHtml(roomId)}
+            </div>
+            <h2 class="text-2xl font-black text-warmdark mb-1">${escapeHtml(room.meta?.title || "默契大考驗派對")}</h2>
+            <p class="text-sm text-warmdark/65 mb-6">
+              ${isTwoPhone ? "房主已邀請你加入雙手機默契派對！" : "請選擇你的玩家身分加入派對："}
+            </p>
+
+            <div class="space-y-3 mb-6">
+              ${!isTwoPhone ? `
+                <button onclick="App.joinAsRole('${roomId}', 'p1')" class="w-full p-4 rounded-2xl border-2 ${p1.joined ? 'border-emerald-300 bg-emerald-50/50' : 'border-champagne/40 bg-white hover:border-rosecoral hover:bg-blush/40'} flex items-center justify-between transition">
+                  <div class="flex items-center gap-3 text-left">
+                    <span class="text-3xl">${avatars.p1}</span>
+                    <div>
+                      <div class="font-bold text-warmdark">${escapeHtml(p1.name)}（玩家 1）</div>
+                      <div class="text-xs text-warmdark/60">${p1.joined ? '已有人加入（點擊可重新連線）' : '尚未加入，點擊進入'}</div>
+                    </div>
+                  </div>
+                  <span class="text-sm font-bold text-rosecoral">進入 →</span>
+                </button>
+              ` : ""}
+
+              <button onclick="App.joinAsRole('${roomId}', 'p2')" class="w-full p-4 rounded-2xl border-2 ${p2.joined ? 'border-emerald-300 bg-emerald-50/50' : 'border-rosecoral/60 bg-blush/30 hover:bg-blush/70'} flex items-center justify-between transition">
+                <div class="flex items-center gap-3 text-left">
+                  <span class="text-3xl">${avatars.p2}</span>
+                  <div>
+                    <div class="font-bold text-warmdark">${escapeHtml(p2.name)}（玩家 2）</div>
+                    <div class="text-xs text-warmdark/60">${p2.joined ? '已有人加入（點擊可重新連線）' : '點擊以搭檔身分加入'}</div>
+                  </div>
+                </div>
+                <span class="text-sm font-bold text-rosecoral">進入 →</span>
+              </button>
+            </div>
+
+            <button onclick="App.leaveRoom()" class="text-xs text-warmdark/50 hover:text-rosecoral underline">返回首頁</button>
+          </div>
+        `;
+      },
+
+      async joinAsRole(roomId, role) {
+        await DB.updatePath(roomId, `players/${role}/joined`, true);
+        SFX.submit();
+        this.enterRoom(roomId, role, false);
+      },
+
+      enterRoom(roomId, role, isHost) {
+        State.roomId = roomId;
+        State.role = role;
+        State.isHost = isHost;
+        State.draftItems = [];
+        State.renderedViewKey = "";
+        State.revealedTriggered = false;
+        this.saveSession();
+
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", roomId);
+        window.history.replaceState({}, "", url.toString());
+
+        document.getElementById("top-bar").classList.remove("hidden");
+        document.getElementById("top-room-badge").textContent = roomId;
+        document.getElementById("music-bar").classList.toggle("hidden", !isHost);
+
+        if (State.unsub) State.unsub();
+        State.unsub = DB.subscribeRoom(roomId, (room) => this.onRoomUpdate(room));
+      },
+
+      onRoomUpdate(room) {
+        if (!room) {
+          UI.toast("此派對房間已結束並清除資料 💐");
+          this.leaveRoom();
+          return;
+        }
+        const prevRoom = State.room;
+        State.room = room;
+
+        const roleBadge = document.getElementById("top-role-badge");
+        if (roleBadge) {
+          if (State.role === "host") roleBadge.textContent = "📺 大屏主控";
+          else if (State.role === "p1") roleBadge.textContent = `${State.isHost ? "👑 " : ""}${room.players?.p1?.name || "玩家 1"}`;
+          else roleBadge.textContent = `${room.players?.p2?.name || "玩家 2"}`;
+        }
+
+        const status = room.meta?.status || "LOBBY";
+
+        if (prevRoom?.meta?.status === "ANSWERING" && status === "REVEAL") {
+          SFX.celebrate();
+          UI.showTransition("10 題作答完畢！", "深呼吸～準備揭曉你們的真實默契 ✨", 2200);
+        }
+
+        if (State.isHost) this.hostOrchestrate(room);
+
+        switch (status) {
+          case "LOBBY": this.renderLobby(room); break;
+          case "CREATING": this.renderCreating(room); break;
+          case "ANSWERING": this.renderAnswering(room); break;
+          case "REVEAL": this.renderReveal(room); break;
+          case "SUMMARY": this.renderSummary(room); break;
+          case "SCRATCH": this.renderScratch(room); break;
+        }
+      },
+
+      async hostOrchestrate(room) {
+        const status = room.meta?.status;
+
+        if (status === "CREATING") {
+          const p1Ready = room.players?.p1?.readyToPlay;
+          const p2Ready = room.players?.p2?.readyToPlay;
+          if (p1Ready && p2Ready && (!room.questions || room.questions.length === 0)) {
+            const d1 = room.players?.p1?.draftQuestions || [];
+            const d2 = room.players?.p2?.draftQuestions || [];
+            const normalize = (raw, fallbackIdx) => {
+              if (typeof raw === "string") return { type: "text", text: raw, options: [] };
+              if (raw && raw.text) return { type: raw.type || "text", text: raw.text, options: raw.options || [] };
+              const fb = ALL_CHOICE_QUESTIONS[fallbackIdx % ALL_CHOICE_QUESTIONS.length];
+              return { type: "choice", text: fb.text, options: fb.options };
+            };
+            const merged = [];
+            for (let i = 0; i < 5; i++) {
+              const q1 = normalize(d1[i], i);
+              merged.push({ id: `q_${merged.length}`, author: "p1", type: q1.type, text: q1.text, options: q1.options });
+              const q2 = normalize(d2[i], i + 5);
+              merged.push({ id: `q_${merged.length}`, author: "p2", type: q2.type, text: q2.text, options: q2.options });
+            }
+            await DB.updatePath(State.roomId, "questions", merged);
+            await DB.patchPath(State.roomId, "meta", {
+              status: "ANSWERING",
+              currentQuestionIndex: 0,
+              timerEndAt: Date.now() + 60000
+            });
+          }
+        }
+
+        if (status === "ANSWERING") {
+          const idx = room.meta?.currentQuestionIndex || 0;
+          const qId = `q_${idx}`;
+          const ans = room.answers?.[qId];
+          if (ans?.p1?.submitted && ans?.p2?.submitted && !State.autoAdvanceLock) {
+            State.autoAdvanceLock = true;
+            setTimeout(async () => {
+              const latest = State.room;
+              if (!latest || latest.meta?.status !== "ANSWERING" || latest.meta?.currentQuestionIndex !== idx) {
+                State.autoAdvanceLock = false;
+                return;
+              }
+              await this.advanceFromAnswering(idx, latest.questions?.length || 10);
+              State.autoAdvanceLock = false;
+            }, 1500);
+          }
+        }
+      },
+
+      async advanceFromAnswering(currentIdx, totalQuestions) {
+        if (currentIdx + 1 < totalQuestions) {
+          await DB.patchPath(State.roomId, "meta", {
+            currentQuestionIndex: currentIdx + 1,
+            timerEndAt: Date.now() + 60000
+          });
+        } else {
+          await DB.patchPath(State.roomId, "meta", {
+            status: "REVEAL",
+            currentQuestionIndex: 0,
+            revealStep: "HIDDEN"
+          });
+        }
+      },
+
+      /* -------------------------------------------------------------------
+       * 階段 1：大廳設定與連線（LOBBY）
+       * ------------------------------------------------------------------- */
+      renderLobby(room) {
+        const viewKey = `LOBBY_${State.isHost ? "HOST" : "GUEST"}`;
+        const p1 = room.players?.p1 || {};
+        const p2 = room.players?.p2 || {};
+        const avatars = getAvatars(room);
+        const bothJoined = Boolean(p1.joined && p2.joined);
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${State.roomId}`;
+
+        if (State.renderedViewKey !== viewKey) {
+          State.renderedViewKey = viewKey;
+          const app = document.getElementById("app");
+
+          if (!State.isHost) {
+            app.innerHTML = `
+              <div class="party-card max-w-md mx-auto w-full rounded-3xl p-7 text-center animate-pop">
+                <div class="text-5xl mb-3">🥂</div>
+                <h2 id="guest-lobby-title" class="text-2xl font-black text-warmdark mb-1">${escapeHtml(room.meta?.title)}</h2>
+                <p class="text-sm text-warmdark/65 mb-6">已成功連線！等待房主設定完成並開始派對…</p>
+                <div id="guest-lobby-players" class="grid grid-cols-2 gap-3 mb-6"></div>
+                <div class="p-4 rounded-2xl bg-blush/60 text-xs text-warmdark/75 leading-relaxed">
+                  💡 等等會先進行「秘密出題」，每人各出 5 題（支援選擇題與問答題），也有豐富內建題庫可以一鍵抽題喔！
+                </div>
+              </div>
+            `;
+          } else {
+            const isTwoPhone = room.meta?.mode === "two_phone";
+            const curRelation = room.meta?.relation || "couple";
+            const curQMode = room.meta?.questionMode || "choice";
+
+            app.innerHTML = `
+              <div class="w-full max-w-4xl mx-auto animate-pop">
+                <div class="text-center mb-6">
+                  <span class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-2">
+                    ${isTwoPhone ? "📱 雙手機極簡模式（你是房主兼玩家 1）" : "📺 大屏派對模式（主控端）"}
+                  </span>
+                  <h1 class="text-2xl sm:text-4xl font-black text-warmdark">派對大廳設定與連線</h1>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                  <!-- Left: QR Code & Players -->
+                  <div class="md:col-span-5 party-card rounded-3xl p-6 flex flex-col items-center text-center justify-between">
+                    <div class="w-full">
+                      <p class="text-xs font-bold text-warmdark/60 mb-1">房間代碼</p>
+                      <div class="text-3xl sm:text-4xl font-black tracking-[0.2em] text-rosecoral mb-4">${State.roomId}</div>
+                      <div class="bg-white p-3.5 rounded-2xl border border-champagne/30 inline-block shadow-sm mb-3">
+                        <div id="lobby-qrcode"></div>
+                      </div>
+                      <p class="text-xs text-warmdark/60 mb-3">
+                        ${isTwoPhone ? "請搭檔掃碼，或直接複製連結傳給對方" : "請兩位玩家用手機掃描 QR Code 加入"}
+                      </p>
+                      <button onclick="App.copyInviteLink()" class="w-full py-2.5 px-4 rounded-xl bg-blush text-rosecoral font-bold text-sm hover:bg-rosecoral hover:text-white transition mb-5">
+                        🔗 複製邀請連結
+                      </button>
+                    </div>
+
+                    <div class="w-full">
+                      <div id="host-lobby-players" class="grid grid-cols-2 gap-2.5 mb-4"></div>
+                      <button id="btn-start-creating" onclick="App.startCreating()" disabled
+                        class="w-full py-3.5 rounded-2xl font-black text-base shadow-lg transition disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-r from-rosecoral to-pink-500 text-white hover:opacity-95">
+                        等待雙方加入中…
+                      </button>
+                      ${!DB.isFirebase() ? `
+                        <a href="${inviteUrl}" target="_blank" class="mt-2.5 inline-block text-xs text-rosecoral underline font-medium">
+                          ⚡ 本機測試：點此開新分頁模擬搭檔加入
+                        </a>
+                      ` : ""}
+                    </div>
+                  </div>
+
+                  <!-- Right: Party Settings -->
+                  <div class="md:col-span-7 party-card rounded-3xl p-6 space-y-5">
+                    <!-- 1. Relationship Theme Preset -->
+                    <div>
+                      <label class="block text-sm font-bold text-warmdark mb-2">🎭 選擇關係主題（一鍵套用預設風格）</label>
+                      <div id="relation-pills" class="flex flex-wrap gap-1.5">
+                        ${Object.values(RELATION_PRESETS).map(pr => `
+                          <button type="button" data-rel="${pr.id}" onclick="App.applyRelationPreset('${pr.id}')"
+                            class="rel-pill px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                              curRelation === pr.id
+                                ? 'bg-rosecoral text-white border-rosecoral shadow-sm'
+                                : 'bg-white text-warmdark/75 border-champagne/40 hover:border-rosecoral'
+                            }">
+                            ${pr.label}
+                          </button>
+                        `).join("")}
+                      </div>
+                    </div>
+
+                    <!-- 2. Default Question Mode -->
+                    <div>
+                      <label class="block text-sm font-bold text-warmdark mb-2">📝 預設出題題型（出題時每題仍可自由切換）</label>
+                      <div class="grid grid-cols-3 gap-2">
+                        ${[
+                          { id: "choice", title: "☑️ 默契選擇題", sub: "快速點選看是否一致" },
+                          { id: "mixed", title: "🔀 混合模式", sub: "3 選擇＋2 問答" },
+                          { id: "text", title: "✍️ 自由問答", sub: "自由打字盲答吐槽" }
+                        ].map(m => `
+                          <button type="button" data-qmode="${m.id}" onclick="App.selectQuestionMode('${m.id}')"
+                            class="qmode-pill p-2.5 rounded-2xl border text-left transition ${
+                              curQMode === m.id
+                                ? 'bg-blush/80 border-rosecoral ring-1 ring-rosecoral'
+                                : 'bg-white border-champagne/35 hover:border-rosecoral/60'
+                            }">
+                            <div class="text-xs font-black text-warmdark">${m.title}</div>
+                            <div class="text-[10px] text-warmdark/60 mt-0.5">${m.sub}</div>
+                          </button>
+                        `).join("")}
+                      </div>
+                    </div>
+
+                    <!-- 3. Surprise Photo Upload -->
+                    <div>
+                      <label class="block text-sm font-bold text-warmdark mb-1.5">🎁 上傳終極驚喜照片（刮刮樂底圖）</label>
+                      <div class="flex items-center gap-4">
+                        <div id="photo-preview-box" class="w-16 h-16 rounded-2xl bg-blush border border-champagne/40 overflow-hidden shrink-0 flex items-center justify-center text-2xl">
+                          🖼️
+                        </div>
+                        <div class="flex-1">
+                          <input id="photo-file-input" type="file" accept="image/*" onchange="App.handlePhotoUpload(event)"
+                            class="block w-full text-xs text-warmdark/70 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rosecoral/10 file:text-rosecoral hover:file:bg-rosecoral/20 cursor-pointer" />
+                          <p class="text-[11px] text-warmdark/55 mt-1">
+                            未上傳將自動使用內建派對紀念插畫。
+                          </p>
+                          ${isTwoPhone ? `
+                            <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-warmdark/80 cursor-pointer">
+                              <input id="chk-sync-photo" type="checkbox" onchange="App.toggleSyncPhoto(this.checked)" class="accent-rosecoral rounded" />
+                              <span>同步壓縮版照片給對方手機觀看（結束即清除）</span>
+                            </label>
+                          ` : ""}
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 4. Background Music -->
+                    <div>
+                      <label class="block text-sm font-bold text-warmdark mb-1.5">🎵 背景音樂（YouTube 連結，選填）</label>
+                      <div class="flex gap-2 mb-2">
+                        <input id="lobby-yt-input" type="text" placeholder="貼上 YouTube / Shorts / YT Music 網址"
+                          value="${room.meta?.youtubeId ? `https://youtu.be/${room.meta.youtubeId}` : ''}"
+                          oninput="App.saveLobbyMetaDebounced()"
+                          class="flex-1 px-3.5 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                        <button onclick="App.testLobbyMusic()" class="px-3.5 py-2 rounded-xl bg-champagne/20 text-warmdark font-bold text-xs hover:bg-champagne/35 transition shrink-0">
+                          ▶ 試播
+                        </button>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <button onclick="UI.fillPresetMusic('lobby-yt-input', 0)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🎹 浪漫鋼琴</button>
+                        <button onclick="UI.fillPresetMusic('lobby-yt-input', 1)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">☕ 爵士微醺</button>
+                        <button onclick="UI.fillPresetMusic('lobby-yt-input', 2)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🌙 溫馨派對</button>
+                      </div>
+                    </div>
+
+                    <!-- 5. Party Details -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-warmdark/75 mb-1">派對標題</label>
+                        <input id="lobby-title-input" type="text" value="${escapeHtml(room.meta?.title || "默契大考驗派對")}" oninput="App.saveLobbyMetaDebounced()"
+                          class="w-full px-3.5 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-warmdark/75 mb-1">玩家 1 暱稱</label>
+                        <input id="lobby-p1-name" type="text" value="${escapeHtml(p1.name || "玩家 1")}" oninput="App.saveLobbyMetaDebounced()"
+                          class="w-full px-3.5 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-warmdark/75 mb-1">玩家 2 暱稱</label>
+                        <input id="lobby-p2-name" type="text" value="${escapeHtml(p2.name || "玩家 2")}" oninput="App.saveLobbyMetaDebounced()"
+                          class="w-full px-3.5 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-warmdark/75 mb-1">默契未達標的小約定／小懲罰</label>
+                        <input id="lobby-punish-input" type="text" value="${escapeHtml(room.meta?.punishment || "請對方喝一杯手搖飲")}" oninput="App.saveLobbyMetaDebounced()"
+                          class="w-full px-3.5 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+
+            const qrContainer = document.getElementById("lobby-qrcode");
+            if (qrContainer && typeof QRCode !== "undefined") {
+              new QRCode(qrContainer, {
+                text: inviteUrl,
+                width: 164,
+                height: 164,
+                colorDark: "#2D2424",
+                colorLight: "#FFFFFF",
+                correctLevel: QRCode.CorrectLevel.M
+              });
+            }
+          }
+        }
+
+        // Reactive patches
+        const playerCardsHtml = `
+          <div class="p-3 rounded-2xl border ${p1.joined ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}">
+            <div class="text-xl mb-0.5">${avatars.p1}</div>
+            <div class="font-bold text-sm text-warmdark truncate">${escapeHtml(p1.name || "玩家 1")}</div>
+            <div class="text-[11px] font-medium ${p1.joined ? 'text-emerald-600' : 'text-gray-400'}">${p1.joined ? '✅ 已加入' : '等待掃碼…'}</div>
+          </div>
+          <div class="p-3 rounded-2xl border ${p2.joined ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}">
+            <div class="text-xl mb-0.5">${avatars.p2}</div>
+            <div class="font-bold text-sm text-warmdark truncate">${escapeHtml(p2.name || "玩家 2")}</div>
+            <div class="text-[11px] font-medium ${p2.joined ? 'text-emerald-600' : 'text-gray-400'}">${p2.joined ? '✅ 已加入' : '等待掃碼…'}</div>
+          </div>
+        `;
+
+        const hostPlayers = document.getElementById("host-lobby-players");
+        if (hostPlayers) hostPlayers.innerHTML = playerCardsHtml;
+        const guestPlayers = document.getElementById("guest-lobby-players");
+        if (guestPlayers) guestPlayers.innerHTML = playerCardsHtml;
+        const guestTitle = document.getElementById("guest-lobby-title");
+        if (guestTitle) guestTitle.textContent = room.meta?.title || "默契大考驗派對";
+
+        const startBtn = document.getElementById("btn-start-creating");
+        if (startBtn) {
+          startBtn.disabled = !bothJoined;
+          startBtn.textContent = bothJoined ? "✨ 開始秘密出題" : "等待雙方加入中…";
+        }
+      },
+
+      async applyRelationPreset(relId) {
+        const pr = RELATION_PRESETS[relId];
+        if (!pr || !State.roomId) return;
+        SFX.tick();
+
+        document.querySelectorAll(".rel-pill").forEach(btn => {
+          const active = btn.dataset.rel === relId;
+          btn.className = `rel-pill px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+            active ? "bg-rosecoral text-white border-rosecoral shadow-sm" : "bg-white text-warmdark/75 border-champagne/40 hover:border-rosecoral"
+          }`;
+        });
+
+        const titleEl = document.getElementById("lobby-title-input");
+        const p1El = document.getElementById("lobby-p1-name");
+        const p2El = document.getElementById("lobby-p2-name");
+        const punishEl = document.getElementById("lobby-punish-input");
+        if (titleEl) titleEl.value = pr.title;
+        if (p1El) p1El.value = pr.p1Name;
+        if (p2El) p2El.value = pr.p2Name;
+        if (punishEl) punishEl.value = pr.punishment;
+
+        await DB.patchPath(State.roomId, "meta", { relation: pr.id, title: pr.title, punishment: pr.punishment });
+        await DB.patchPath(State.roomId, "players/p1", { name: pr.p1Name, avatar: pr.p1Avatar });
+        await DB.patchPath(State.roomId, "players/p2", { name: pr.p2Name, avatar: pr.p2Avatar });
+        UI.toast(`已切換為「${pr.label}」主題 ✨`);
+      },
+
+      async selectQuestionMode(qMode) {
+        if (!State.roomId) return;
+        SFX.tick();
+        document.querySelectorAll(".qmode-pill").forEach(btn => {
+          const active = btn.dataset.qmode === qMode;
+          btn.className = `qmode-pill p-2.5 rounded-2xl border text-left transition ${
+            active ? "bg-blush/80 border-rosecoral ring-1 ring-rosecoral" : "bg-white border-champagne/35 hover:border-rosecoral/60"
+          }`;
+        });
+        await DB.updatePath(State.roomId, "meta/questionMode", qMode);
+      },
+
+      lobbySaveTimer: null,
+      saveLobbyMetaDebounced() {
+        clearTimeout(this.lobbySaveTimer);
+        this.lobbySaveTimer = setTimeout(async () => {
+          if (!State.roomId || !State.isHost) return;
+          const title = document.getElementById("lobby-title-input")?.value.trim() || "默契大考驗派對";
+          const p1Name = document.getElementById("lobby-p1-name")?.value.trim() || "玩家 1";
+          const p2Name = document.getElementById("lobby-p2-name")?.value.trim() || "玩家 2";
+          const punishment = document.getElementById("lobby-punish-input")?.value.trim() || "請對方喝一杯手搖飲";
+          const ytRaw = document.getElementById("lobby-yt-input")?.value.trim() || "";
+          const ytId = MusicEngine.parseYouTubeId(ytRaw);
+
+          await DB.patchPath(State.roomId, "meta", { title, punishment, youtubeId: ytId });
+          await DB.updatePath(State.roomId, "players/p1/name", p1Name);
+          await DB.updatePath(State.roomId, "players/p2/name", p2Name);
+        }, 300);
+      },
+
+      async handlePhotoUpload(ev) {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          State.localPhotoDataUrl = e.target.result;
+          const box = document.getElementById("photo-preview-box");
+          if (box) box.innerHTML = `<img src="${State.localPhotoDataUrl}" class="w-full h-full object-cover" />`;
+          UI.toast("驚喜照片已載入（僅存於本機記憶體）✨");
+          if (State.syncPhotoToGuest && State.roomId) {
+            const compressed = await compressImageToBase64(file);
+            await DB.updatePath(State.roomId, "scratch/photoBase64", compressed);
+            UI.toast("已同步壓縮版照片給對方端 📸");
+          }
+        };
+        reader.readAsDataURL(file);
+      },
+
+      async toggleSyncPhoto(checked) {
+        State.syncPhotoToGuest = checked;
+        if (!State.roomId) return;
+        if (!checked) {
+          await DB.updatePath(State.roomId, "scratch/photoBase64", "");
+          UI.toast("已關閉同步，照片僅保留於房主手機");
+        } else {
+          const file = document.getElementById("photo-file-input")?.files?.[0];
+          if (file) {
+            const compressed = await compressImageToBase64(file);
+            await DB.updatePath(State.roomId, "scratch/photoBase64", compressed);
+            UI.toast("已同步壓縮版照片給對方端 📸");
+          }
+        }
+      },
+
+      testLobbyMusic() {
+        const raw = document.getElementById("lobby-yt-input")?.value.trim() || "";
+        const vid = MusicEngine.parseYouTubeId(raw);
+        if (!vid) { UI.toast("請先貼上有效的 YouTube 連結或點下方快捷歌單", "error"); return; }
+        MusicEngine.play(vid);
+        UI.toast("🎵 正在試播背景音樂…");
+      },
+
+      copyInviteLink() {
+        const url = `${window.location.origin}${window.location.pathname}?room=${State.roomId}`;
+        navigator.clipboard?.writeText(url).then(() => {
+          UI.toast("已複製邀請連結！快傳給搭檔一起玩吧 💌");
+        }).catch(() => prompt("請手動複製下方邀請連結：", url));
+      },
+
+      async startCreating() {
+        if (!State.isHost || !State.roomId) return;
+        requestWakeLock();
+        SFX.submit();
+        const ytRaw = document.getElementById("lobby-yt-input")?.value.trim() || "";
+        const ytId = MusicEngine.parseYouTubeId(ytRaw) || State.room?.meta?.youtubeId;
+        if (ytId) {
+          await DB.updatePath(State.roomId, "meta/youtubeId", ytId);
+          MusicEngine.play(ytId);
+        }
+        await DB.patchPath(State.roomId, "meta", { status: "CREATING" });
+      },
+
+      /* -------------------------------------------------------------------
+       * 階段 2：秘密出題（CREATING — 支援選擇題＋問答題雙題型）
+       * ------------------------------------------------------------------- */
+      initDraftItemsIfNeeded(room) {
+        if (State.draftItems.length === 5) return;
+        const me = room.players?.[State.role] || {};
+        const qMode = room.meta?.questionMode || "choice";
+        const saved = me.draftQuestions || [];
+
+        State.draftItems = [0, 1, 2, 3, 4].map(i => {
+          if (saved[i] && typeof saved[i] === "object") {
+            const opts = [...(saved[i].options || [])];
+            while (opts.length < 4) opts.push("");
+            return { type: saved[i].type || "choice", text: saved[i].text || "", options: opts.slice(0, 4) };
+          }
+          const defaultType = qMode === "text" ? "text" : qMode === "mixed" ? (i < 3 ? "choice" : "text") : "choice";
+          return { type: defaultType, text: "", options: ["", "", "", ""] };
+        });
+      },
+
+      renderCreating(room) {
+        const isBigscreenHost = State.role === "host";
+        const viewKey = `CREATING_${isBigscreenHost ? "HOST" : State.role}`;
+        const p1 = room.players?.p1 || {};
+        const p2 = room.players?.p2 || {};
+        const avatars = getAvatars(room);
+        const me = State.role === "p1" ? p1 : p2;
+
+        if (State.renderedViewKey !== viewKey) {
+          State.renderedViewKey = viewKey;
+          const app = document.getElementById("app");
+
+          if (isBigscreenHost) {
+            const quote = WAITING_QUOTES[Math.floor(Math.random() * WAITING_QUOTES.length)];
+            app.innerHTML = `
+              <div class="party-card max-w-3xl mx-auto w-full rounded-3xl p-8 sm:p-12 text-center animate-pop">
+                <div class="inline-block px-4 py-1.5 rounded-full bg-blush text-rosecoral font-bold text-sm mb-4">階段 1 / 3・秘密出題中</div>
+                <h1 class="text-3xl sm:text-5xl font-black text-warmdark mb-3">請在各自手機上出 5 道題！</h1>
+                <p class="text-base sm:text-xl text-warmdark/65 mb-10">${quote}</p>
+                <div id="creating-progress-board" class="space-y-6 text-left max-w-xl mx-auto"></div>
+              </div>
+            `;
+          } else {
+            this.initDraftItemsIfNeeded(room);
+            app.innerHTML = `
+              <div class="w-full max-w-xl mx-auto animate-pop pb-24">
+                <div class="text-center mb-4">
+                  <span class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-1.5">秘密出題階段</span>
+                  <h2 class="text-2xl font-black text-warmdark">出 5 題來測驗你們的默契！</h2>
+                  <p class="text-xs sm:text-sm text-warmdark/65 mt-1">支援「☑️ 選擇題（看兩人是否選一樣）」與「✍️ 問答題」，點 🎲 可一鍵抽題</p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div id="creating-mini-status" class="flex-1 party-card rounded-2xl px-3.5 py-2 flex items-center justify-between text-xs font-medium"></div>
+                  <button type="button" onclick="App.randomFillAll()" class="shrink-0 px-3 py-2 rounded-2xl bg-champagne/25 text-warmdark font-bold text-xs hover:bg-champagne/40 transition">
+                    🎲 全部抽題
+                  </button>
+                </div>
+
+                <div id="creating-form" class="space-y-3.5"></div>
+
+                <div class="fixed bottom-0 left-0 right-0 bg-cream/95 backdrop-blur-md border-t border-champagne/25 p-4 z-30">
+                  <div class="max-w-xl mx-auto">
+                    <button id="btn-lock-questions" onclick="App.lockQuestions()"
+                      class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rosecoral to-pink-500 text-white font-black text-base shadow-lg hover:opacity-95 transition">
+                      🔒 出題完成，鎖定題目
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+            this.renderDraftCards();
+          }
+        }
+
+        // Reactive updates
+        if (isBigscreenHost) {
+          const board = document.getElementById("creating-progress-board");
+          if (board) {
+            board.innerHTML = [
+              { emoji: avatars.p1, p: p1 },
+              { emoji: avatars.p2, p: p2 }
+            ].map(({ emoji, p }) => {
+              const count = Math.min(5, p.questionCount || 0);
+              const pct = (count / 5) * 100;
+              return `
+                <div class="bg-white rounded-2xl p-5 border border-champagne/25 shadow-sm">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="text-xl font-bold flex items-center gap-2">
+                      <span>${emoji}</span><span>${escapeHtml(p.name)}</span>
+                    </div>
+                    <div class="text-base font-black ${p.readyToPlay ? 'text-emerald-600' : 'text-rosecoral'}">
+                      ${p.readyToPlay ? '✅ 已鎖定完成！' : `${count} / 5 題`}
+                    </div>
+                  </div>
+                  <div class="w-full h-4 bg-blush rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-500 ${p.readyToPlay ? 'bg-emerald-500' : 'bg-gradient-to-r from-rosecoral to-champagne'}" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join("");
+          }
+        } else {
+          const mini = document.getElementById("creating-mini-status");
+          if (mini) {
+            const partner = State.role === "p1" ? p2 : p1;
+            mini.innerHTML = `
+              <span>${escapeHtml(me.name)}：<b>${me.readyToPlay ? "✅ 已鎖定" : `${me.questionCount || 0}/5`}</b></span>
+              <span class="text-warmdark/65">${escapeHtml(partner.name)}：<b>${partner.readyToPlay ? "✅ 已完成" : `出題中 (${partner.questionCount || 0}/5)`}</b></span>
+            `;
+          }
+          const lockBtn = document.getElementById("btn-lock-questions");
+          if (lockBtn && me.readyToPlay) {
+            lockBtn.disabled = true;
+            lockBtn.className = "w-full py-3.5 rounded-2xl bg-emerald-500 text-white font-black text-base shadow";
+            lockBtn.textContent = "✅ 已鎖定！等待對方出題完成…";
+            document.querySelectorAll("#creating-form input, #creating-form textarea, #creating-form button").forEach(el => el.disabled = true);
+          }
+        }
+      },
+
+      renderDraftCards() {
+        const container = document.getElementById("creating-form");
+        if (!container) return;
+        const locked = Boolean(State.room?.players?.[State.role]?.readyToPlay);
+
+        container.innerHTML = State.draftItems.map((item, i) => `
+          <div class="party-card rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black text-rosecoral">第 ${i + 1} 題</span>
+                <div class="inline-flex rounded-lg bg-cream p-0.5 border border-champagne/30">
+                  <button type="button" onclick="App.setDraftType(${i}, 'choice')" ${locked ? 'disabled' : ''}
+                    class="px-2 py-0.5 rounded-md text-[11px] font-bold transition ${item.type === 'choice' ? 'bg-rosecoral text-white shadow-sm' : 'text-warmdark/60'}">
+                    ☑️ 選擇題
+                  </button>
+                  <button type="button" onclick="App.setDraftType(${i}, 'text')" ${locked ? 'disabled' : ''}
+                    class="px-2 py-0.5 rounded-md text-[11px] font-bold transition ${item.type === 'text' ? 'bg-warmdark text-white shadow-sm' : 'text-warmdark/60'}">
+                    ✍️ 問答題
+                  </button>
+                </div>
+              </div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="App.randomFillQuestion(${i})" ${locked ? 'disabled' : ''}
+                  class="text-xs px-2.5 py-1 rounded-lg bg-blush text-rosecoral font-bold hover:bg-rosecoral hover:text-white transition">
+                  🎲 靈感抽題
+                </button>
+                <button type="button" onclick="UI.openQBankModal(${i})" ${locked ? 'disabled' : ''}
+                  class="text-xs px-2.5 py-1 rounded-lg bg-champagne/20 text-warmdark/80 font-medium hover:bg-champagne/35 transition">
+                  📚 題庫
+                </button>
+              </div>
+            </div>
+
+            <textarea id="q-draft-${i}" rows="2" ${locked ? 'disabled' : ''}
+              placeholder="${item.type === 'choice' ? '例如：如果現在可以出國 5 天，最想去哪裡？' : '例如：對方最常忘記帶出門的東西是什麼？'}"
+              oninput="App.updateDraftText(${i}, this.value)"
+              class="w-full px-3 py-2 rounded-xl border border-champagne/35 bg-white text-sm focus:outline-none focus:border-rosecoral resize-none">${escapeHtml(item.text)}</textarea>
+
+            ${item.type === "choice" ? `
+              <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${[0, 1, 2, 3].map(oi => `
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-6 h-6 rounded-lg bg-blush text-rosecoral font-black text-xs flex items-center justify-center shrink-0">${OPTION_LABELS[oi]}</span>
+                    <input type="text" value="${escapeHtml(item.options[oi] || "")}" ${locked ? 'disabled' : ''}
+                      placeholder="${oi < 2 ? `選項 ${OPTION_LABELS[oi]}（必填）` : `選項 ${OPTION_LABELS[oi]}（選填）`}"
+                      oninput="App.updateDraftOption(${i}, ${oi}, this.value)"
+                      class="w-full px-2.5 py-1.5 rounded-lg border border-champagne/30 bg-white text-xs focus:outline-none focus:border-rosecoral" />
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
+        `).join("");
+      },
+
+      setDraftType(idx, type) {
+        if (!State.draftItems[idx] || State.draftItems[idx].type === type) return;
+        State.draftItems[idx].type = type;
+        SFX.tick();
+        this.renderDraftCards();
+        this.syncDraftProgress();
+      },
+
+      updateDraftText(idx, val) {
+        State.draftItems[idx].text = val;
+        this.syncDraftProgress();
+      },
+
+      updateDraftOption(idx, optIdx, val) {
+        State.draftItems[idx].options[optIdx] = val;
+        this.syncDraftProgress();
+      },
+
+      randomFillQuestion(idx) {
+        const item = State.draftItems[idx];
+        const usedTexts = State.draftItems.map(d => d.text.trim());
+
+        if (item.type === "choice") {
+          const avail = ALL_CHOICE_QUESTIONS.filter(q => !usedTexts.includes(q.text));
+          const pool = avail.length > 0 ? avail : ALL_CHOICE_QUESTIONS;
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          item.text = pick.text;
+          item.options = [...pick.options, "", "", "", ""].slice(0, 4);
+        } else {
+          const avail = ALL_TEXT_QUESTIONS.filter(q => !usedTexts.includes(q));
+          const pool = avail.length > 0 ? avail : ALL_TEXT_QUESTIONS;
+          item.text = pool[Math.floor(Math.random() * pool.length)];
+        }
+        SFX.tick();
+        this.renderDraftCards();
+        this.syncDraftProgress();
+      },
+
+      randomFillAll() {
+        for (let i = 0; i < 5; i++) this.randomFillQuestion(i);
+        UI.toast("🎲 已幫你隨機抽滿 5 題！可自由微調字句");
+      },
+
+      pickChoiceFromBank(gIdx, iIdx) {
+        const pick = CHOICE_QUESTION_BANK[gIdx]?.items?.[iIdx];
+        if (!pick) return;
+        const target = State.draftItems[State.activeQBankTargetIndex];
+        target.type = "choice";
+        target.text = pick.text;
+        target.options = [...pick.options, "", "", "", ""].slice(0, 4);
+        SFX.tick();
+        this.renderDraftCards();
+        this.syncDraftProgress();
+        UI.closeQBankModal();
+      },
+
+      pickTextFromBank(text) {
+        const target = State.draftItems[State.activeQBankTargetIndex];
+        target.type = "text";
+        target.text = text;
+        SFX.tick();
+        this.renderDraftCards();
+        this.syncDraftProgress();
+        UI.closeQBankModal();
+      },
+
+      draftTimer: null,
+      syncDraftProgress() {
+        clearTimeout(this.draftTimer);
+        this.draftTimer = setTimeout(async () => {
+          if (!State.roomId || State.role === "host") return;
+          const count = State.draftItems.filter(d => {
+            if (!d.text.trim()) return false;
+            if (d.type === "choice") {
+              return d.options.filter(o => o.trim().length > 0).length >= 2;
+            }
+            return true;
+          }).length;
+          await DB.updatePath(State.roomId, `players/${State.role}/questionCount`, count);
+        }, 250);
+      },
+
+      async lockQuestions() {
+        const cleaned = [];
+        for (let i = 0; i < 5; i++) {
+          const d = State.draftItems[i];
+          const text = (d.text || "").trim();
+          if (!text) {
+            UI.toast(`第 ${i + 1} 題的題目還沒填喔！（可點 🎲 靈感抽題）`, "error");
+            document.getElementById(`q-draft-${i}`)?.focus();
+            return;
+          }
+          if (d.type === "choice") {
+            const opts = d.options.map(o => o.trim()).filter(Boolean);
+            if (opts.length < 2) {
+              UI.toast(`第 ${i + 1} 題是選擇題，至少需要填寫 2 個選項喔！`, "error");
+              return;
+            }
+            cleaned.push({ type: "choice", text, options: opts });
+          } else {
+            cleaned.push({ type: "text", text, options: [] });
+          }
+        }
+        SFX.submit();
+        await DB.patchPath(State.roomId, `players/${State.role}`, {
+          draftQuestions: cleaned,
+          questionCount: 5,
+          readyToPlay: true
+        });
+      },
+
+      /* -------------------------------------------------------------------
+       * 階段 3：限時同步盲答（ANSWERING — 選擇題點選 / 問答題輸入）
+       * ------------------------------------------------------------------- */
+      renderAnswering(room) {
+        const idx = room.meta?.currentQuestionIndex || 0;
+        const questions = room.questions || [];
+        const q = questions[idx];
+        if (!q) return;
+
+        const isBigscreenHost = State.role === "host";
+        const isChoice = q.type === "choice" && Array.isArray(q.options) && q.options.length >= 2;
+        const viewKey = `ANSWERING_${idx}_${State.role}`;
+        const p1 = room.players?.p1 || {};
+        const p2 = room.players?.p2 || {};
+        const avatars = getAvatars(room);
+        const ans = room.answers?.[q.id] || {};
+        const myAns = State.role !== "host" ? ans[State.role] : null;
+        const authorName = q.author === "p1" ? p1.name : p2.name;
+
+        if (State.renderedViewKey !== viewKey) {
+          State.renderedViewKey = viewKey;
+          State.selectedChoice = "";
+          State.lastTickSec = -1;
+          State.timeoutSubmitLock = false;
+          const app = document.getElementById("app");
+
+          if (isBigscreenHost) {
+            app.innerHTML = `
+              <div class="w-full max-w-4xl mx-auto text-center animate-pop">
+                <div class="flex flex-wrap items-center justify-center gap-2.5 mb-5">
+                  <span class="px-4 py-1.5 rounded-full bg-rosecoral text-white font-black text-base shadow">第 ${idx + 1} / ${questions.length} 題</span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-blush text-rosecoral font-bold text-sm">${isChoice ? "☑️ 默契選擇題" : "✍️ 自由問答"}</span>
+                  <span class="px-4 py-1.5 rounded-full bg-white border border-champagne/40 text-warmdark/80 font-bold text-sm">出題者：${escapeHtml(authorName)}</span>
+                </div>
+
+                <div class="party-card rounded-[2rem] p-7 sm:p-10 mb-7">
+                  <h1 class="text-3xl sm:text-5xl font-black text-warmdark leading-snug">
+                    ${escapeHtml(q.text)}
+                  </h1>
+                  ${isChoice ? `
+                    <div class="mt-6 grid grid-cols-2 gap-3 text-left max-w-2xl mx-auto">
+                      ${q.options.map((opt, oi) => `
+                        <div class="px-4 py-3 rounded-2xl bg-cream border border-champagne/35 flex items-center gap-2.5 text-lg font-bold text-warmdark">
+                          <span class="w-8 h-8 rounded-xl bg-rosecoral/15 text-rosecoral font-black flex items-center justify-center shrink-0">${OPTION_LABELS[oi]}</span>
+                          <span>${escapeHtml(opt)}</span>
+                        </div>
+                      `).join("")}
+                    </div>
+                  ` : ""}
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-8">
+                  <div id="ans-status-p1" class="party-card rounded-3xl px-7 py-5 min-w-[180px]"></div>
+
+                  <div class="relative w-36 h-36 flex items-center justify-center shrink-0">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                      <circle cx="60" cy="60" r="52" fill="none" stroke="#FCEAE8" stroke-width="10"></circle>
+                      <circle id="timer-ring" cx="60" cy="60" r="52" fill="none" stroke="#E85D75" stroke-width="10"
+                        stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.25s linear;"></circle>
+                    </svg>
+                    <div id="timer-num" class="absolute text-4xl font-black text-warmdark">60</div>
+                  </div>
+
+                  <div id="ans-status-p2" class="party-card rounded-3xl px-7 py-5 min-w-[180px]"></div>
+                </div>
+              </div>
+            `;
+          } else {
+            app.innerHTML = `
+              <div class="w-full max-w-lg mx-auto animate-pop">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-3 py-1 rounded-full bg-rosecoral text-white font-bold text-xs">第 ${idx + 1} / ${questions.length} 題</span>
+                    <span class="px-2.5 py-1 rounded-full bg-blush text-rosecoral font-bold text-[11px]">${isChoice ? "☑️ 選擇題" : "✍️ 問答"}</span>
+                  </div>
+                  <span id="timer-num" class="text-lg font-black text-rosecoral tabular-nums">60s</span>
+                </div>
+                <div class="w-full h-2.5 bg-blush rounded-full overflow-hidden mb-5">
+                  <div id="timer-bar" class="h-full bg-gradient-to-r from-rosecoral to-champagne transition-all duration-200" style="width:100%"></div>
+                </div>
+
+                <div class="party-card rounded-3xl p-6 mb-4 text-center">
+                  <div class="text-[11px] font-bold text-warmdark/50 mb-1">出題者：${escapeHtml(authorName)}</div>
+                  <h2 class="text-xl sm:text-2xl font-black text-warmdark leading-relaxed">${escapeHtml(q.text)}</h2>
+                </div>
+
+                <div id="mobile-ans-status" class="flex justify-center gap-3 mb-4 text-xs"></div>
+
+                <div id="answer-input-area" class="party-card rounded-3xl p-5">
+                  ${isChoice ? `
+                    <p class="text-xs font-bold text-warmdark/70 mb-3">選出你的第一直覺答案（看看兩個人會不會選一樣！）：</p>
+                    <div id="choice-options-grid" class="space-y-2.5 mb-4">
+                      ${q.options.map((opt, oi) => `
+                        <button type="button" data-opt-idx="${oi}" onclick="App.selectAnswerOption(${oi})"
+                          class="choice-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 border-champagne/35 bg-white hover:border-rosecoral transition flex items-center gap-3">
+                          <span class="w-8 h-8 rounded-xl bg-blush text-rosecoral font-black text-sm flex items-center justify-center shrink-0">${OPTION_LABELS[oi]}</span>
+                          <span class="font-bold text-sm sm:text-base text-warmdark">${escapeHtml(opt)}</span>
+                        </button>
+                      `).join("")}
+                    </div>
+                    <button id="btn-submit-answer" onclick="App.submitAnswer(false)"
+                      class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rosecoral to-pink-500 text-white font-black text-base shadow-lg hover:opacity-95 transition">
+                      ✅ 鎖定這個選項
+                    </button>
+                  ` : `
+                    <label class="block text-xs font-bold text-warmdark/70 mb-2">寫下你的答案（送出後即鎖定）：</label>
+                    <textarea id="my-answer-input" rows="3" placeholder="快輸入你的第一直覺答案…"
+                      class="w-full px-4 py-3 rounded-2xl border border-champagne/40 bg-white text-base focus:outline-none focus:border-rosecoral resize-none mb-4"></textarea>
+                    <button id="btn-submit-answer" onclick="App.submitAnswer(false)"
+                      class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rosecoral to-pink-500 text-white font-black text-base shadow-lg hover:opacity-95 transition">
+                      ✅ 送出答案
+                    </button>
+                  `}
+                </div>
+              </div>
+            `;
+          }
+
+          this.startQuestionTimer(room.meta?.timerEndAt || Date.now() + 60000, q.id, idx, questions.length);
+        }
+
+        const p1Done = Boolean(ans.p1?.submitted);
+        const p2Done = Boolean(ans.p2?.submitted);
+
+        if (isBigscreenHost) {
+          const s1 = document.getElementById("ans-status-p1");
+          const s2 = document.getElementById("ans-status-p2");
+          if (s1) {
+            s1.innerHTML = `
+              <div class="text-3xl mb-1">${avatars.p1}</div>
+              <div class="font-bold text-lg text-warmdark">${escapeHtml(p1.name)}</div>
+              <div class="mt-1.5 text-sm font-bold ${p1Done ? 'text-emerald-600' : 'text-amber-600'}">${p1Done ? '已鎖定 ✅' : '思考中… 💭'}</div>
+            `;
+          }
+          if (s2) {
+            s2.innerHTML = `
+              <div class="text-3xl mb-1">${avatars.p2}</div>
+              <div class="font-bold text-lg text-warmdark">${escapeHtml(p2.name)}</div>
+              <div class="mt-1.5 text-sm font-bold ${p2Done ? 'text-emerald-600' : 'text-amber-600'}">${p2Done ? '已鎖定 ✅' : '思考中… 💭'}</div>
+            `;
+          }
+        } else {
+          const ms = document.getElementById("mobile-ans-status");
+          if (ms) {
+            ms.innerHTML = `
+              <span class="px-3 py-1 rounded-full ${p1Done ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-champagne/30 text-warmdark/70'} font-bold">
+                ${avatars.p1} ${escapeHtml(p1.name)}：${p1Done ? '已鎖定 ✅' : '思考中…'}
+              </span>
+              <span class="px-3 py-1 rounded-full ${p2Done ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-champagne/30 text-warmdark/70'} font-bold">
+                ${avatars.p2} ${escapeHtml(p2.name)}：${p2Done ? '已鎖定 ✅' : '思考中…'}
+              </span>
+            `;
+          }
+          if (myAns?.submitted) {
+            const area = document.getElementById("answer-input-area");
+            if (area && !area.dataset.locked) {
+              area.dataset.locked = "1";
+              area.innerHTML = `
+                <div class="text-center py-4">
+                  <div class="text-4xl mb-2">🔒</div>
+                  <div class="font-black text-emerald-600 text-lg mb-1">答案已鎖定！</div>
+                  <div class="text-sm font-bold text-warmdark bg-cream rounded-xl p-3 border border-champagne/30 inline-block max-w-full break-words">
+                    「${escapeHtml(myAns.text)}」
+                  </div>
+                  <p class="text-xs text-warmdark/55 mt-3">等待對方送出後自動進入下一題…</p>
+                </div>
+              `;
+            }
+          }
+        }
+      },
+
+      selectAnswerOption(optIdx) {
+        const idx = State.room?.meta?.currentQuestionIndex || 0;
+        const q = State.room?.questions?.[idx];
+        if (!q || !q.options?.[optIdx]) return;
+        State.selectedChoice = `${OPTION_LABELS[optIdx]}. ${q.options[optIdx]}`;
+        SFX.tick();
+
+        document.querySelectorAll(".choice-opt-btn").forEach(btn => {
+          const active = Number(btn.dataset.optIdx) === optIdx;
+          btn.className = `choice-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 transition flex items-center gap-3 ${
+            active
+              ? "border-rosecoral bg-blush/70 shadow-sm scale-[1.01]"
+              : "border-champagne/35 bg-white hover:border-rosecoral"
+          }`;
+        });
+      },
+
+      startQuestionTimer(timerEndAt, qId, idx, totalQuestions) {
+        clearInterval(State.timerInterval);
+        const totalMs = 60000;
+        const circumference = 326.73;
+
+        const update = () => {
+          const remainMs = Math.max(0, timerEndAt - Date.now());
+          const sec = Math.ceil(remainMs / 1000);
+          const ratio = remainMs / totalMs;
+
+          const numEl = document.getElementById("timer-num");
+          if (numEl) {
+            numEl.textContent = State.role === "host" ? `${sec}` : `${sec}s`;
+            numEl.classList.toggle("timer-urgent", sec <= 10 && sec > 0);
+          }
+          const ringEl = document.getElementById("timer-ring");
+          if (ringEl) ringEl.style.strokeDashoffset = `${circumference * (1 - ratio)}`;
+          const barEl = document.getElementById("timer-bar");
+          if (barEl) barEl.style.width = `${Math.max(0, ratio * 100)}%`;
+
+          if (sec <= 10 && sec > 0 && sec !== State.lastTickSec) {
+            State.lastTickSec = sec;
+            SFX.tick();
+          }
+
+          if (remainMs <= 0) {
+            clearInterval(State.timerInterval);
+            if (!State.timeoutSubmitLock) {
+              State.timeoutSubmitLock = true;
+              if (State.role !== "host") {
+                const existing = State.room?.answers?.[qId]?.[State.role];
+                if (!existing?.submitted) this.submitAnswer(true);
+              }
+              if (State.isHost) {
+                setTimeout(async () => {
+                  const latest = State.room;
+                  if (latest?.meta?.status === "ANSWERING" && latest?.meta?.currentQuestionIndex === idx) {
+                    const curAns = latest.answers?.[qId] || {};
+                    if (!curAns.p1?.submitted) await DB.updatePath(State.roomId, `answers/${qId}/p1`, { text: "（來不及作答💦）", submitted: true });
+                    if (!curAns.p2?.submitted) await DB.updatePath(State.roomId, `answers/${qId}/p2`, { text: "（來不及作答💦）", submitted: true });
+                    await this.advanceFromAnswering(idx, totalQuestions);
+                  }
+                }, 900);
+              }
+            }
+          }
+        };
+
+        update();
+        State.timerInterval = setInterval(update, 200);
+      },
+
+      async submitAnswer(isTimeout = false) {
+        if (!State.roomId || State.role === "host") return;
+        const idx = State.room?.meta?.currentQuestionIndex || 0;
+        const q = State.room?.questions?.[idx];
+        const qId = `q_${idx}`;
+        const isChoice = q?.type === "choice" && Array.isArray(q.options) && q.options.length >= 2;
+
+        let raw = "";
+        if (isChoice) {
+          raw = State.selectedChoice;
+        } else {
+          raw = (document.getElementById("my-answer-input")?.value || "").trim();
+        }
+
+        if (!raw && !isTimeout) {
+          UI.toast(isChoice ? "請先點選一個選項喔！" : "請輸入答案再送出喔！", "error");
+          return;
+        }
+        const finalText = raw || "（來不及作答💦）";
+        if (!isTimeout) SFX.submit();
+        await DB.updatePath(State.roomId, `answers/${qId}/${State.role}`, { text: finalText, submitted: true });
+      },
+
+      /* -------------------------------------------------------------------
+       * 階段 4：逐題揭曉與判定（REVEAL — 選擇題自動比對提示）
+       * ------------------------------------------------------------------- */
+      renderReveal(room) {
+        clearInterval(State.timerInterval);
+        const idx = room.meta?.currentQuestionIndex || 0;
+        const questions = room.questions || [];
+        const q = questions[idx];
+        if (!q) return;
+
+        const step = room.meta?.revealStep || "HIDDEN";
+        const viewKey = `REVEAL_${idx}_${step}_${State.isHost}`;
+        const p1 = room.players?.p1 || {};
+        const p2 = room.players?.p2 || {};
+        const avatars = getAvatars(room);
+        const ans = room.answers?.[q.id] || {};
+        const judgment = room.judgments?.[q.id];
+        const score = computeScore(room);
+        const authorName = q.author === "p1" ? p1.name : p2.name;
+        const isChoice = q.type === "choice";
+        const isExactMatch = Boolean(ans.p1?.text && ans.p2?.text && ans.p1.text === ans.p2.text && ans.p1.text !== "（來不及作答💦）");
+
+        if (State.renderedViewKey !== viewKey) {
+          const prevKey = State.renderedViewKey;
+          State.renderedViewKey = viewKey;
+
+          if (prevKey.startsWith(`REVEAL_${idx}_HIDDEN`) && step === "SHOWN") {
+            SFX.flip();
+            if (isChoice && isExactMatch) {
+              setTimeout(() => {
+                confetti({ particleCount: 35, spread: 55, origin: { y: 0.6 }, colors: ["#E85D75", "#D4A373", "#FF9EAA"] });
+              }, 350);
+            }
+          } else if (prevKey.startsWith(`REVEAL_${idx}_SHOWN`) && step === "JUDGED") {
+            if (judgment === true) {
+              SFX.match();
+              confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 }, colors: ["#E85D75", "#D4A373", "#FF9EAA", "#FFFFFF"] });
+            } else {
+              SFX.miss();
+            }
+          }
+
+          const isFlipped = step === "SHOWN" || step === "JUDGED";
+          const isLast = idx + 1 >= questions.length;
+
+          const app = document.getElementById("app");
+          app.innerHTML = `
+            <div class="w-full max-w-4xl mx-auto text-center">
+              <div class="flex flex-wrap items-center justify-center gap-2.5 mb-4">
+                <span class="px-3.5 py-1 rounded-full bg-warmdark text-white font-bold text-xs sm:text-sm">第 ${idx + 1} / ${questions.length} 題揭曉</span>
+                <span class="px-3 py-1 rounded-full bg-blush text-rosecoral font-bold text-xs sm:text-sm">${isChoice ? "☑️ 默契選擇題" : "✍️ 自由問答"}</span>
+                <span class="px-3.5 py-1 rounded-full bg-white border border-champagne/40 text-warmdark/80 font-bold text-xs sm:text-sm">出題者：${escapeHtml(authorName)}</span>
+                <span class="px-3.5 py-1 rounded-full bg-rosecoral/15 text-rosecoral font-black text-xs sm:text-sm ${step === 'JUDGED' && judgment ? 'animate-pop' : ''}">
+                  ❤️ 目前默契：${score} 分
+                </span>
+              </div>
+
+              <div class="party-card rounded-3xl p-6 sm:p-8 mb-5">
+                <h2 class="text-2xl sm:text-4xl font-black text-warmdark leading-snug">${escapeHtml(q.text)}</h2>
+              </div>
+
+              <!-- Auto-match hint for Choice questions when flipped -->
+              ${step === "SHOWN" && isChoice ? `
+                <div class="mb-4 animate-pop">
+                  ${isExactMatch ? `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-black text-sm">
+                      🎯 兩個人選了完全一樣的選項！
+                    </span>
+                  ` : `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-bold text-sm">
+                      👀 兩個人選了不同的選項喔～快聊聊為什麼！
+                    </span>
+                  `}
+                </div>
+              ` : ""}
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-7">
+                ${[
+                  { emoji: avatars.p1, name: p1.name, text: ans.p1?.text || "（未作答）" },
+                  { emoji: avatars.p2, name: p2.name, text: ans.p2?.text || "（未作答）" }
+                ].map(item => `
+                  <div class="flip-scene">
+                    <div class="flip-card ${isFlipped ? 'is-flipped' : ''}">
+                      <div class="flip-face flip-front">
+                        <div class="text-4xl mb-2">${item.emoji}</div>
+                        <div class="text-lg font-black mb-1">${escapeHtml(item.name)} 的答案</div>
+                        <div class="text-xs opacity-75 tracking-widest">✨ 準備翻牌 ✨</div>
+                      </div>
+                      <div class="flip-face flip-back ${isChoice && isExactMatch && isFlipped ? 'ring-2 ring-emerald-400' : ''}">
+                        <div class="text-xs font-bold text-champagne uppercase tracking-wider mb-2">${item.emoji} ${escapeHtml(item.name)} 回答</div>
+                        <div class="text-xl sm:text-3xl font-black text-warmdark break-words max-w-full leading-snug">
+                          ${escapeHtml(item.text)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+
+              ${step === "JUDGED" ? `
+                <div class="mb-6 animate-pop">
+                  ${judgment ? `
+                    <div class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-rosecoral text-white font-black text-lg shadow-lg">
+                      ❤️ 默契一致！總分 +1
+                    </div>
+                  ` : `
+                    <div class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black text-lg">
+                      😂 差太遠啦！這題 +0
+                    </div>
+                  `}
+                </div>
+              ` : ""}
+
+              ${State.isHost ? `
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                  ${step === "HIDDEN" ? `
+                    <button onclick="App.revealFlip()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-rosecoral to-pink-500 text-white font-black text-lg shadow-xl hover:scale-[1.02] transition">
+                      ✨ 翻牌揭曉
+                    </button>
+                  ` : ""}
+
+                  ${step === "SHOWN" ? `
+                    <button onclick="App.judgeAnswer(true)" class="flex-1 sm:flex-none px-8 py-4 rounded-2xl bg-rosecoral text-white font-black text-lg shadow-lg hover:scale-[1.02] transition">
+                      ❤️ 默契一致 (+1)
+                    </button>
+                    <button onclick="App.judgeAnswer(false)" class="flex-1 sm:flex-none px-8 py-4 rounded-2xl bg-white border-2 border-champagne/60 text-warmdark font-black text-lg shadow hover:bg-blush transition">
+                      😂 差太遠了 (+0)
+                    </button>
+                  ` : ""}
+
+                  ${step === "JUDGED" ? `
+                    <button onclick="App.nextRevealQuestion()" class="px-10 py-4 rounded-2xl bg-warmdark text-white font-black text-lg shadow-xl hover:bg-rosecoral transition">
+                      ${isLast ? "📊 查看最終默契報告" : "下一題 ➔"}
+                    </button>
+                  ` : ""}
+                </div>
+              ` : `
+                <p class="text-xs sm:text-sm text-warmdark/55 font-medium">
+                  ${step === "HIDDEN" ? "等待主控端翻牌揭曉…" : step === "SHOWN" ? "快互相吐槽一下，等待主控端判定默契！" : "等待主控端進入下一題…"}
+                </p>
+              `}
+            </div>
+          `;
+        }
+      },
+
+      async revealFlip() { await DB.updatePath(State.roomId, "meta/revealStep", "SHOWN"); },
+
+      async judgeAnswer(isMatch) {
+        const idx = State.room?.meta?.currentQuestionIndex || 0;
+        await DB.updatePath(State.roomId, `judgments/q_${idx}`, isMatch);
+        await DB.updatePath(State.roomId, "meta/revealStep", "JUDGED");
+      },
+
+      async nextRevealQuestion() {
+        const idx = State.room?.meta?.currentQuestionIndex || 0;
+        const total = State.room?.questions?.length || 10;
+        if (idx + 1 < total) {
+          await DB.patchPath(State.roomId, "meta", { currentQuestionIndex: idx + 1, revealStep: "HIDDEN" });
+        } else {
+          SFX.celebrate();
+          await DB.updatePath(State.roomId, "meta/status", "SUMMARY");
+        }
+      },
+
+      /* -------------------------------------------------------------------
+       * 階段 5：默契總結（SUMMARY）
+       * ------------------------------------------------------------------- */
+      renderSummary(room) {
+        const viewKey = `SUMMARY_${State.isHost}`;
+        if (State.renderedViewKey === viewKey) return;
+        State.renderedViewKey = viewKey;
+
+        const score = computeScore(room);
+        const total = room.questions?.length || 10;
+        const tier = getScoreTier(score);
+        const p1 = room.players?.p1 || {};
+        const p2 = room.players?.p2 || {};
+        const avatars = getAvatars(room);
+        const questions = room.questions || [];
+
+        confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 }, colors: ["#E85D75", "#D4A373", "#FFD6E0"] });
+
+        const app = document.getElementById("app");
+        app.innerHTML = `
+          <div class="w-full max-w-3xl mx-auto text-center animate-pop">
+            <div class="party-card rounded-[2rem] p-7 sm:p-10 mb-6">
+              <div class="inline-block px-4 py-1 rounded-full bg-blush text-rosecoral font-bold text-sm mb-3">${tier.badge}</div>
+              <div class="text-6xl sm:text-7xl font-black text-rosecoral mb-2">${score} <span class="text-2xl text-warmdark/40">/ ${total}</span></div>
+              <h1 class="text-3xl sm:text-4xl font-black ${tier.color} mb-3">${tier.title}</h1>
+              <p class="text-sm sm:text-lg text-warmdark/75 max-w-xl mx-auto leading-relaxed mb-6">${tier.desc}</p>
+
+              <div class="bg-gradient-to-r from-blush to-amber-50 border border-champagne/40 rounded-2xl p-5 max-w-lg mx-auto mb-6">
+                <div class="text-xs font-bold text-champagne uppercase tracking-widest mb-1">💌 今晚專屬小約定／懲罰</div>
+                <div class="text-lg sm:text-xl font-black text-warmdark">${escapeHtml(room.meta?.punishment || "請對方喝一杯手搖飲")}</div>
+                ${score <= 2 ? `<div class="text-xs text-rosecoral font-bold mt-1">⚡ 平行宇宙成就觸發：小懲罰直接加倍！</div>` : ""}
+              </div>
+
+              ${State.isHost ? `
+                <button onclick="App.goToScratch()" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-rosecoral to-amber-500 text-white font-black text-lg shadow-xl hover:scale-[1.02] transition">
+                  🎁 開啟派對終極驚喜
+                </button>
+              ` : `
+                <p class="text-sm text-rosecoral font-bold animate-pulse">🎁 準備好迎接主控端開啟終極驚喜了嗎…</p>
+              `}
+            </div>
+
+            <details class="party-card rounded-3xl p-5 text-left">
+              <summary class="cursor-pointer font-bold text-warmdark flex items-center justify-between list-none">
+                <span>📋 點此回顧 10 題默契對照清單</span>
+                <span class="text-xs text-rosecoral">展開 / 收合 ▼</span>
+              </summary>
+              <div class="mt-4 space-y-3">
+                ${questions.map((q, i) => {
+                  const ans = room.answers?.[q.id] || {};
+                  const ok = Boolean(room.judgments?.[q.id]);
+                  return `
+                    <div class="p-3.5 rounded-2xl bg-cream border border-champagne/25">
+                      <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="font-bold text-sm text-warmdark">
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-champagne/30 mr-1">${q.type === 'choice' ? '選擇' : '問答'}</span>
+                          Q${i + 1}. ${escapeHtml(q.text)}
+                        </div>
+                        <span class="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full ${ok ? 'bg-rosecoral/15 text-rosecoral' : 'bg-gray-200 text-gray-600'}">
+                          ${ok ? '❤️ 一致' : '😂 差一點'}
+                        </span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-white rounded-xl p-2.5 border border-champagne/20">
+                          <span class="text-warmdark/50 block mb-0.5">${avatars.p1} ${escapeHtml(p1.name)}</span>
+                          <span class="font-bold text-warmdark">${escapeHtml(ans.p1?.text || "—")}</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-2.5 border border-champagne/20">
+                          <span class="text-warmdark/50 block mb-0.5">${avatars.p2} ${escapeHtml(p2.name)}</span>
+                          <span class="font-bold text-warmdark">${escapeHtml(ans.p2?.text || "—")}</span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </details>
+          </div>
+        `;
+      },
+
+      async goToScratch() {
+        SFX.flip();
+        await DB.updatePath(State.roomId, "meta/status", "SCRATCH");
+      },
+
+      /* -------------------------------------------------------------------
+       * 階段 6：終極驚喜刮刮樂與華麗動畫（SCRATCH）
+       * ------------------------------------------------------------------- */
+      getSurprisePhotoSrc(room) {
+        if (State.localPhotoDataUrl) return State.localPhotoDataUrl;
+        if (room.scratch?.photoBase64) return room.scratch.photoBase64;
+        const p1 = room.players?.p1?.name || "玩家 1";
+        const p2 = room.players?.p2?.name || "玩家 2";
+        const preset = RELATION_PRESETS[room?.meta?.relation || "couple"] || RELATION_PRESETS.custom;
+        return getDefaultPartyImage(room.meta?.title || "默契大考驗派對", `${p1} & ${p2}`, preset.blessing);
+      },
+
+      renderScratch(room) {
+        const revealed = Boolean(room.scratch?.revealed);
+        const canSeePhoto = State.isHost || Boolean(room.scratch?.photoBase64);
+        const viewKey = `SCRATCH_${State.isHost}_${canSeePhoto}`;
+
+        if (State.renderedViewKey !== viewKey) {
+          State.renderedViewKey = viewKey;
+          const app = document.getElementById("app");
+          const photoSrc = this.getSurprisePhotoSrc(room);
+          const title = room.meta?.title || "默契大考驗派對";
+          const p1 = room.players?.p1?.name || "玩家 1";
+          const p2 = room.players?.p2?.name || "玩家 2";
+          const score = computeScore(room);
+
+          if (!canSeePhoto) {
+            app.innerHTML = `
+              <div class="party-card max-w-md mx-auto w-full rounded-3xl p-8 text-center animate-pop">
+                <div id="guest-scratch-icon" class="text-6xl mb-4">${revealed ? "🎆" : "✨"}</div>
+                <h2 id="guest-scratch-title" class="text-2xl font-black text-warmdark mb-2">
+                  ${revealed ? `${escapeHtml(title)} 大成功！` : "快湊到主畫面一起刮開驚喜！"}
+                </h2>
+                <p id="guest-scratch-sub" class="text-sm text-warmdark/70 leading-relaxed">
+                  ${revealed
+                    ? `恭喜 ${escapeHtml(p1)} & ${escapeHtml(p2)} 完成默契大考驗（${score}/10 分）！✨`
+                    : "照片保留在主控端保護隱私，刮開後這裡也會同步放煙火慶祝喔 🎇"}
+                </p>
+              </div>
+            `;
+          } else {
+            app.innerHTML = `
+              <div class="w-full max-w-2xl mx-auto text-center animate-pop">
+                <div class="mb-4">
+                  <span class="inline-block px-3.5 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-1.5">
+                    🎁 終極驚喜刮刮樂
+                  </span>
+                  <h2 id="scratch-heading" class="text-2xl sm:text-3xl font-black text-warmdark">
+                    ${revealed ? "🎉 派對大成功！默契萬歲 ✨" : "用手指或滑鼠刮開專屬回憶 ✨"}
+                  </h2>
+                </div>
+
+                <div class="flex justify-center mb-6">
+                  <div id="polaroid-box" class="polaroid-frame w-full max-w-md ${revealed ? 'revealed' : ''}">
+                    <div class="relative w-full aspect-[4/3] rounded-md overflow-hidden bg-blush select-none">
+                      <img id="surprise-img" src="${photoSrc}" alt="Party Photo" class="w-full h-full object-cover" />
+                      ${State.isHost && !revealed ? `
+                        <canvas id="scratch-canvas" class="absolute inset-0 w-full h-full"></canvas>
+                        <button id="btn-reveal-all" onclick="App.triggerScratchReveal()"
+                          class="absolute bottom-2.5 right-2.5 z-20 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur text-[11px] font-bold text-warmdark shadow hover:bg-white transition">
+                          ✨ 一鍵全開
+                        </button>
+                      ` : ""}
+                    </div>
+                    <div id="polaroid-caption" class="pt-4 text-center transition-opacity duration-1000 ${revealed ? 'opacity-100' : 'opacity-30'}">
+                      <div class="font-hand text-2xl sm:text-3xl font-bold text-warmdark">${escapeHtml(title)}</div>
+                      <div class="text-xs text-warmdark/60 mt-0.5">${escapeHtml(p1)} & ${escapeHtml(p2)}・默契指數 ${score}/10・${new Date().toLocaleDateString('zh-TW')}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="scratch-actions" class="${revealed ? 'flex' : 'hidden'} flex-wrap items-center justify-center gap-3 animate-pop">
+                  <button onclick="App.downloadPolaroid()" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-rosecoral to-pink-500 text-white font-black text-sm sm:text-base shadow-lg hover:opacity-95 transition">
+                    📸 保存紀念拍立得圖片
+                  </button>
+                  ${State.isHost ? `
+                    <button onclick="App.destroyRoom()" class="px-6 py-3.5 rounded-2xl bg-white border border-champagne/50 text-warmdark/80 font-bold text-sm sm:text-base hover:text-rosecoral hover:border-rosecoral transition">
+                      🗑️ 結束派對並清除房間資料
+                    </button>
+                  ` : ""}
+                </div>
+              </div>
+            `;
+
+            if (State.isHost && !revealed) this.initScratchCanvas();
+          }
+        }
+
+        if (revealed && !State.revealedTriggered) {
+          State.revealedTriggered = true;
+          this.playGrandCelebration();
+
+          const canvas = document.getElementById("scratch-canvas");
+          if (canvas) { canvas.style.opacity = "0"; canvas.style.pointerEvents = "none"; }
+          document.getElementById("btn-reveal-all")?.remove();
+          document.getElementById("polaroid-box")?.classList.add("revealed");
+          document.getElementById("polaroid-caption")?.classList.replace("opacity-30", "opacity-100");
+          const heading = document.getElementById("scratch-heading");
+          if (heading) heading.textContent = "🎉 派對大成功！默契萬歲 ✨";
+          const actions = document.getElementById("scratch-actions");
+          if (actions) { actions.classList.remove("hidden"); actions.classList.add("flex"); }
+          const gIcon = document.getElementById("guest-scratch-icon");
+          if (gIcon) gIcon.textContent = "🎆";
+          const gTitle = document.getElementById("guest-scratch-title");
+          if (gTitle) gTitle.textContent = `${room.meta?.title || "默契派對"} 大成功！`;
+        }
+      },
+
+      initScratchCanvas() {
+        const canvas = document.getElementById("scratch-canvas");
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(300, Math.round(rect.width));
+        const h = Math.max(225, Math.round(rect.height));
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#EED2C4");
+        grad.addColorStop(0.35, "#D4A373");
+        grad.addColorStop(0.65, "#E8B8A8");
+        grad.addColorStop(1, "#C9936B");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 160; i++) {
+          ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.35)" : "rgba(255,235,220,0.22)";
+          ctx.beginPath();
+          ctx.arc(Math.random() * w, Math.random() * h, Math.random() * 2.2 + 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.font = "bold 24px 'Noto Sans TC', sans-serif";
+        ctx.fillText("刮開我們的專屬回憶 ✨", w / 2, h / 2 - 4);
+        ctx.font = "500 14px 'Noto Sans TC', sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillText("滑動刮除金箔塗層", w / 2, h / 2 + 26);
+
+        let isDrawing = false;
+        let lastCheck = 0;
+
+        const getPos = (e) => {
+          const r = canvas.getBoundingClientRect();
+          return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+        };
+
+        const scratchAt = (x, y) => {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(24, w * 0.065), 0, Math.PI * 2);
+          ctx.fill();
+          SFX.scratch();
+        };
+
+        const checkProgress = () => {
+          if (State.room?.scratch?.revealed) return;
+          const imgData = ctx.getImageData(0, 0, w, h).data;
+          let transparent = 0, sampled = 0;
+          for (let i = 3; i < imgData.length; i += 64) {
+            sampled++;
+            if (imgData[i] < 128) transparent++;
+          }
+          if (transparent / sampled >= 0.65) this.triggerScratchReveal();
+        };
+
+        canvas.addEventListener("pointerdown", (e) => {
+          isDrawing = true;
+          canvas.setPointerCapture(e.pointerId);
+          const { x, y } = getPos(e);
+          scratchAt(x, y);
+        });
+        canvas.addEventListener("pointermove", (e) => {
+          if (!isDrawing) return;
+          const { x, y } = getPos(e);
+          scratchAt(x, y);
+          const now = Date.now();
+          if (now - lastCheck > 300) { lastCheck = now; checkProgress(); }
+        });
+        canvas.addEventListener("pointerup", () => {
+          if (!isDrawing) return;
+          isDrawing = false;
+          checkProgress();
+        });
+      },
+
+      async triggerScratchReveal() {
+        if (!State.roomId || State.room?.scratch?.revealed) return;
+        await DB.updatePath(State.roomId, "scratch/revealed", true);
+      },
+
+      playGrandCelebration() {
+        SFX.celebrate();
+        const colors = ["#E85D75", "#D4A373", "#FF9EAA", "#FFE5EC", "#F4A261"];
+        const fire = (delay, originX, angle) => {
+          setTimeout(() => {
+            confetti({ particleCount: 65, angle, spread: 68, origin: { x: originX, y: 0.65 }, colors });
+          }, delay);
+        };
+        fire(0, 0.2, 60);
+        fire(180, 0.8, 120);
+        fire(550, 0.5, 90);
+        fire(1050, 0.25, 65);
+        fire(1250, 0.75, 115);
+      },
+
+      downloadPolaroid() {
+        const room = State.room;
+        if (!room) return;
+        const imgEl = document.getElementById("surprise-img");
+        if (!imgEl) return;
+
+        const out = document.createElement("canvas");
+        out.width = 1080;
+        out.height = 1320;
+        const ctx = out.getContext("2d");
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.strokeStyle = "#EFE6DF";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, out.width - 8, out.height - 8);
+
+        const frameX = 60, frameY = 60, frameW = 960, frameH = 900;
+        const iw = imgEl.naturalWidth || 900;
+        const ih = imgEl.naturalHeight || 675;
+        const scale = Math.max(frameW / iw, frameH / ih);
+        const sw = frameW / scale, sh = frameH / scale;
+        ctx.drawImage(imgEl, (iw - sw) / 2, (ih - sh) / 2, sw, sh, frameX, frameY, frameW, frameH);
+
+        const title = room.meta?.title || "默契大考驗派對";
+        const p1 = room.players?.p1?.name || "玩家 1";
+        const p2 = room.players?.p2?.name || "玩家 2";
+        const score = computeScore(room);
+        const dateStr = new Date().toLocaleDateString("zh-TW");
+
+        ctx.fillStyle = "#2D2424";
+        ctx.textAlign = "center";
+        ctx.font = "bold 54px 'Noto Sans TC', serif";
+        ctx.fillText(title, 540, 1085);
+
+        ctx.fillStyle = "#E85D75";
+        ctx.font = "bold 36px 'Noto Sans TC', sans-serif";
+        ctx.fillText(`${p1} & ${p2}  ｜  默契指數 ${score} / 10`, 540, 1165);
+
+        ctx.fillStyle = "#9C8478";
+        ctx.font = "500 28px 'Noto Sans TC', sans-serif";
+        ctx.fillText(dateStr, 540, 1235);
+
+        const link = document.createElement("a");
+        link.download = `默契派對拍立得_${dateStr.replace(/\//g, "-")}.png`;
+        link.href = out.toDataURL("image/png");
+        link.click();
+        UI.toast("📸 紀念拍立得已下載保存！");
+      },
+
+      async destroyRoom() {
+        if (!confirm("確定要結束派對並從資料庫徹底清除此房間資料嗎？")) return;
+        const id = State.roomId;
+        await DB.deleteRoom(id);
+        UI.toast("房間資料已清除，下次再一起玩 💐");
+        this.leaveRoom();
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => App.init());
+  </script>
+</body>
+</html>

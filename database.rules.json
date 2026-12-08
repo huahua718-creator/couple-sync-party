@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": false,
+      ".write": false,
+      "$roomId": {
+        ".read": "$roomId.matches(/^[A-Z0-9]{6}$/)",
+        ".write": "$roomId.matches(/^[A-Z0-9]{6}$/)",
+        ".validate": "newData.val() == null || newData.hasChildren(['meta', 'players'])"
+      }
+    }
+  }
+}
