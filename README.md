@@ -24,4 +24,14 @@
 2. 左側選單進入 **Build → Realtime Database → Create Database**（建議選擇新加坡 `asia-southeast1`）。
 3. 切換到 **Rules** 分頁，貼上本專案內的 `database.rules.json` 並點擊 **Publish**。
 4. 進入 **Project Settings → General**，新增 Web App（`</>`）取得 `firebaseConfig`。
-5. 打開 `index.html`，將頂端的 `FIREBASE_CONFIG` 替換為你的設定並重新部署即可！
+5. **請勿將真實金鑰直接寫進 `index.html` 上傳至 GitHub**，請依環境擇一設定：
+   - **本機測試**：複製 `firebase-config.example.js` 為 `firebase-config.js`（已加入 `.gitignore`，不會上傳至 GitHub）並填入你的 `firebaseConfig`。
+   - **Vercel 正式部署**：在 Vercel 專案設定以下環境變數（系統會透過 `/api/firebase-config` 動態載入）：
+     - `FIREBASE_API_KEY`
+     - `FIREBASE_AUTH_DOMAIN`
+     - `FIREBASE_DATABASE_URL`
+     - `FIREBASE_PROJECT_ID`
+     - `FIREBASE_STORAGE_BUCKET`
+     - `FIREBASE_MESSAGING_SENDER_ID`
+     - `FIREBASE_APP_ID`
+     - `FIREBASE_MEASUREMENT_ID`

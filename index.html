@@ -375,7 +375,7 @@
         <li>在 <b>Rules</b> 分頁貼上專案內的 <code>database.rules.json</code> 規則並發布。</li>
         <li>點擊左上角齒輪 <b>Project Settings → General</b>，新增 Web App（<code>&lt;/&gt;</code>），複製 <code>firebaseConfig</code>。
         </li>
-        <li>將設定貼進 <code>index.html</code> 頂端的 <code>FIREBASE_CONFIG</code>，推送後即可跨手機／平板即時連線！</li>
+        <li>將設定存入本機 <code>firebase-config.js</code>（已列入 <code>.gitignore</code>，不會上傳至 GitHub），或於 Vercel 設定 <code>FIREBASE_*</code> 環境變數，即可跨手機／平板即時連線！</li>
       </ol>
       <div class="mt-4 p-3 rounded-xl bg-blush/70 text-xs text-warmdark/80">
         💡 <b>還沒設 Firebase 也能玩！</b>目前為「本機體驗模式」，可在同一台裝置開 2～3 個分頁完整試玩所有關卡與刮刮樂。
@@ -385,20 +385,25 @@
     </div>
   </div>
 
+  <!-- Optional local Firebase config (gitignored, not pushed to GitHub) -->
+  <script src="./firebase-config.js" onerror="void 0"></script>
+
   <script>
     /*************************************************************************
-     * 1. FIREBASE 設定區（部署前請填入你的 Firebase Web App 設定）
-     *    未填寫時系統會自動啟用「本機多分頁體驗模式」，可直接單機測試！
+     * 1. FIREBASE 設定區
+     *    為避免隱私設定外洩至 GitHub，請勿直接將真實金鑰寫在此檔案：
+     *    - 本機開發：複製 firebase-config.example.js 為 firebase-config.js（已列入 .gitignore）
+     *    - Vercel 部署：於專案環境變數設定 FIREBASE_*，由 /api/firebase-config 動態提供
+     *    未設定時系統會自動啟用「本機多分頁體驗模式」，可直接單機測試！
      *************************************************************************/
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyBHXbvUc5MOJuXl4gVLCdsadnurbFsQ8q0",
-      authDomain: "couple-sync-party.firebaseapp.com",
-      databaseURL: "https://couple-sync-party-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "couple-sync-party",
-      storageBucket: "couple-sync-party.firebasestorage.app",
-      messagingSenderId: "696579842535",
-      appId: "1:696579842535:web:af0436d77195244ca8dd42",
-      measurementId: "G-M2446ZZNJF"
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.firebasestorage.app",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:0000000000000000"
     };
 
     /*************************************************************************
@@ -647,23 +652,37 @@
      * 4. 資料庫抽象層（Firebase RTDB / 本機 BroadcastChannel 體驗模式）
      *************************************************************************/
     const DB = (() => {
-      const isConfigured =
-        FIREBASE_CONFIG.apiKey &&
-        !FIREBASE_CONFIG.apiKey.includes("YOUR_") &&
-        FIREBASE_CONFIG.databaseURL &&
-        !FIREBASE_CONFIG.databaseURL.includes("YOUR_");
+      function isValidConfig(cfg) {
+        return Boolean(
+          cfg &&
+          cfg.apiKey &&
+          !String(cfg.apiKey).includes("YOUR_") &&
+          cfg.databaseURL &&
+          !String(cfg.databaseURL).includes("YOUR_")
+        );
+      }
 
-      let mode = isConfigured ? "firebase" : "local";
+      let mode = "local";
       let fbDb = null;
 
-      if (isConfigured && typeof firebase !== "undefined") {
+      function tryInitFirebase(cfg) {
+        if (!isValidConfig(cfg) || typeof firebase === "undefined") return false;
         try {
-          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          if (!firebase.apps.length) firebase.initializeApp(cfg);
           fbDb = firebase.database();
+          mode = "firebase";
+          return true;
         } catch (e) {
           console.warn("Firebase 初始化失敗，自動切換為本機體驗模式：", e);
           mode = "local";
+          return false;
         }
+      }
+
+      // 1) 優先讀取本機 gitignored 的 firebase-config.js (window.__FIREBASE_CONFIG__)
+      // 2) 其次讀取內嵌的 FIREBASE_CONFIG
+      if (!tryInitFirebase(window.__FIREBASE_CONFIG__)) {
+        tryInitFirebase(FIREBASE_CONFIG);
       }
 
       const LOCAL_PREFIX = "csp_room_";
@@ -716,6 +735,18 @@
       }
 
       return {
+        async init() {
+          if (mode === "firebase") return;
+          if (!location.protocol.startsWith("http")) return;
+          try {
+            const res = await fetch("/api/firebase-config", { cache: "no-store" });
+            if (!res.ok) return;
+            const cfg = await res.json();
+            tryInitFirebase(cfg);
+          } catch {
+            // 無後端設定 API 時靜默維持本機體驗模式
+          }
+        },
         isFirebase: () => mode === "firebase",
         async getRoom(roomId) {
           if (mode === "firebase") {
@@ -3133,7 +3164,10 @@
       }
     };
 
-    window.addEventListener("DOMContentLoaded", () => App.init());
+    window.addEventListener("DOMContentLoaded", async () => {
+      await DB.init();
+      App.init();
+    });
   </script>
 </body>
 
