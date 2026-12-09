@@ -407,57 +407,26 @@
     };
 
     /*************************************************************************
-     * 2. 關係主題範本（不限夫妻：夫妻／戀人／好朋友／兄弟死黨）
+     * 2. 派對預設稱號（不預設關係身分，由玩家自由填寫稱號）
      *************************************************************************/
-    const RELATIONSHIP_PRESETS = {
-      couple: {
-        id: "couple",
-        label: "💑 夫妻",
-        title: "我們的紀念日默契派對",
-        p1Name: "老公",
-        p2Name: "老婆",
-        p1Emoji: "🤵",
-        p2Emoji: "👰",
-        punishment: "幫對方按摩 15 分鐘",
-        subtitle: "Forever & Always"
-      },
-      lover: {
-        id: "lover",
-        label: "💘 戀人情侶",
-        title: "戀人默契大考驗",
-        p1Name: "寶貝 A",
-        p2Name: "寶貝 B",
-        p1Emoji: "🥰",
-        p2Emoji: "😍",
-        punishment: "真心話大冒險一題＋愛的抱抱",
-        subtitle: "Sweetest Match"
-      },
-      friends: {
-        id: "friends",
-        label: "👯 閨蜜／好友",
-        title: "超級好友默契大考驗",
-        p1Name: "好友 A",
-        p2Name: "好友 B",
-        p1Emoji: "✨",
-        p2Emoji: "🌟",
-        punishment: "請對方喝一杯手搖飲",
-        subtitle: "Besties Forever"
-      },
-      bros: {
-        id: "bros",
-        label: "🤜🤛 兄弟／死黨",
-        title: "真兄弟默契對決",
-        p1Name: "兄弟 A",
-        p2Name: "兄弟 B",
-        p1Emoji: "😎",
-        p2Emoji: "🤙",
-        punishment: "下次聚餐請客／買宵夜",
-        subtitle: "Bros For Life"
-      }
+    const DEFAULT_PARTY_PROFILE = {
+      title: "雙人默契大考驗派對",
+      p1Name: "玩家 1",
+      p2Name: "玩家 2",
+      p1Emoji: "✨",
+      p2Emoji: "🌟",
+      punishment: "請對方喝一杯飲料，或完成一個專屬小約定",
+      subtitle: "Sync Party Edition"
     };
 
     function getPreset(room) {
-      return RELATIONSHIP_PRESETS[room?.meta?.relationship] || RELATIONSHIP_PRESETS.couple;
+      return {
+        ...DEFAULT_PARTY_PROFILE,
+        title: room?.meta?.title || DEFAULT_PARTY_PROFILE.title,
+        p1Name: room?.players?.p1?.name || DEFAULT_PARTY_PROFILE.p1Name,
+        p2Name: room?.players?.p2?.name || DEFAULT_PARTY_PROFILE.p2Name,
+        punishment: room?.meta?.punishment || DEFAULT_PARTY_PROFILE.punishment
+      };
     }
 
     /*************************************************************************
@@ -631,6 +600,84 @@
     ];
 
     const ALL_TEXT_QUESTIONS = TEXT_QUESTION_BANK.flatMap(g => g.items);
+
+    const ABOUT_ME_CHOICE_BANK = [
+      {
+        category: "🧠 關於我的喜好與習慣",
+        emoji: "🧠",
+        items: [
+          {
+            text: "我最害怕或最抗拒的東西是什麼？",
+            options: ["🪳 蟑螂與各種昆蟲", "👻 鬼片與靈異故事", "🎢 高空與雲霄飛車", "💉 打針與看牙醫"]
+          },
+          {
+            text: "我心情不好時，哪一招最容易把我哄好？",
+            options: ["🍰 買我愛吃的甜點或美食", "🫂 安靜陪在旁邊抱一下", "🗣️ 認真聽我抱怨並附和我", "🎮 帶我出門散心或轉移注意力"]
+          },
+          {
+            text: "我點手搖飲最常選的甜度冰塊組合是？",
+            options: ["🧊 無糖微冰／去冰", "🧋 微糖微冰", "🍯 半糖少冰", "🔥 溫熱飲／正常甜"]
+          },
+          {
+            text: "我最不能接受加進料理裡的配料是？",
+            options: ["🌿 香菜", "🫑 青椒／甜椒", "🍠 火鍋裡的芋頭", "🍆 茄子或苦瓜"]
+          },
+          {
+            text: "如果突然多了一天完全自由的假期，我最可能做什麼？",
+            options: ["😴 睡到中午再慢慢吃早午餐", "🎬 窩在家追劇／打遊戲一整天", "☕ 去咖啡廳放空滑手機看書", "🛍️ 出門逛街、運動或探店"]
+          }
+        ]
+      },
+      {
+        category: "🌟 關於我的個性與夢想",
+        emoji: "🌟",
+        items: [
+          {
+            text: "如果中了樂透頭獎，我第一件最想做的事是？",
+            options: ["🏠 馬上買一間夢想中的房子", "✈️ 立刻訂機票環遊世界", "💼 瀟灑離職先放長假再說", "💰 全部先存起來做理財投資"]
+          },
+          {
+            text: "我睡前一定要做的固定儀式感是？",
+            options: ["📱 滑手機看影片到眼皮打架", "🧴 認真保養或拉筋放鬆", "🎧 聽音樂／Podcast 助眠", "💡 檢查鬧鐘與門窗才安心"]
+          },
+          {
+            text: "我最喜歡一年當中的哪個季節？",
+            options: ["🌸 春天（微風花開）", "☀️ 夏天（陽光海邊）", "🍁 秋天（涼爽舒服）", "❄️ 冬天（穿大衣吃火鍋）"]
+          },
+          {
+            text: "我去餐廳吃飯時，點餐最像哪一種人？",
+            options: ["⚡ 3 秒內秒決定招牌菜", "🤔 猶豫超久最後點安全牌", "📸 先看評論照片再決定", "🍽️ 什麼都想吃直接問對方意見"]
+          },
+          {
+            text: "如果現在可以瞬間學會一項超能力，我最想選哪一個？",
+            options: ["🚪 任意門瞬間移動", "⏪ 回到過去修改一個決定", "🧠 讀心術聽見別人在想什麼", "🗣️ 精通全世界所有語言"]
+          }
+        ]
+      }
+    ];
+
+    const ALL_ABOUT_ME_CHOICE = ABOUT_ME_CHOICE_BANK.flatMap(g => g.items);
+
+    const ABOUT_ME_TEXT_BANK = [
+      {
+        category: "🧠 關於我的深度問答",
+        emoji: "🧠",
+        items: [
+          "我最喜歡的一道料理或宵夜是什麼？",
+          "我手機裡最常打開的前兩個 App 是什麼？",
+          "我小時候最想當的夢想職業是什麼？",
+          "我最常講的口頭禪是什麼？",
+          "我人生目前去過最難忘的一個地方是哪裡？",
+          "我壓力大時最常做的紓壓方式是什麼？",
+          "我最喜歡的一部電影、影集或動漫是？",
+          "我最怕忘記帶出門的隨身物品是什麼？",
+          "我理想中退休後想住在哪種地方？",
+          "我最近最想完成的一個小目標是什麼？"
+        ]
+      }
+    ];
+
+    const ALL_ABOUT_ME_TEXT = ABOUT_ME_TEXT_BANK.flatMap(g => g.items);
 
     const PRESET_MUSIC = [
       { label: "浪漫鋼琴輕音樂", url: "https://www.youtube.com/watch?v=4Tr0otuiQuU", id: "4Tr0otuiQuU" },
@@ -1104,12 +1151,15 @@
       isHost: false,
       room: null,
       unsub: null,
+      lobbyView: "invite", // "invite" | "settings"
       localPhotoDataUrl: "",
+      localPhotoFile: null,
       syncPhotoToGuest: false,
       renderedViewKey: "",
       activeQBankTargetIndex: 0,
       qbankTab: "choice",
       draftTypes: ["choice", "choice", "choice", "choice", "choice"],
+      draftCorrectIndexes: [0, 0, 0, 0, 0],
       selectedChoiceOption: "",
       timerInterval: null,
       lastTickSec: -1,
@@ -1146,6 +1196,24 @@
     function computeScore(room) {
       if (!room || !room.judgments) return 0;
       return Object.values(room.judgments).filter(Boolean).length;
+    }
+
+    function computeAboutMeScores(room) {
+      const questions = room?.questions || [];
+      const judgments = room?.judgments || {};
+      let p1Correct = 0, p1Total = 0; // P1 回答關於 P2 的題目（P1 對 P2 的了解）
+      let p2Correct = 0, p2Total = 0; // P2 回答關於 P1 的題目（P2 對 P1 的了解）
+      questions.forEach(q => {
+        const responder = q.responder || (q.author === "p1" ? "p2" : "p1");
+        if (responder === "p1") {
+          p1Total++;
+          if (judgments[q.id] === true) p1Correct++;
+        } else {
+          p2Total++;
+          if (judgments[q.id] === true) p2Correct++;
+        }
+      });
+      return { p1Correct, p1Total: p1Total || 5, p2Correct, p2Total: p2Total || 5 };
     }
 
     function getScoreTier(score) {
@@ -1223,8 +1291,12 @@
         const list = document.getElementById("qbank-list");
         const currentTexts = App.getCurrentDraftObjects().map(d => d.text);
 
+        const isAboutMe = State.room?.meta?.questionMode === "about_me";
+        const choiceBank = isAboutMe ? ABOUT_ME_CHOICE_BANK : CHOICE_QUESTION_BANK;
+        const textBank = isAboutMe ? ABOUT_ME_TEXT_BANK : TEXT_QUESTION_BANK;
+
         if (State.qbankTab === "choice") {
-          list.innerHTML = CHOICE_QUESTION_BANK.map((group, gi) => `
+          list.innerHTML = choiceBank.map((group, gi) => `
             <div>
               <h4 class="text-sm font-bold text-rosecoral mb-2 flex items-center gap-1.5">
                 <span>${group.emoji}</span><span>${group.category}</span>
@@ -1256,7 +1328,7 @@
             </div>
           `).join("");
         } else {
-          list.innerHTML = TEXT_QUESTION_BANK.map(group => `
+          list.innerHTML = textBank.map(group => `
             <div>
               <h4 class="text-sm font-bold text-rosecoral mb-2 flex items-center gap-1.5">
                 <span>${group.emoji}</span><span>${group.category}</span>
@@ -1385,6 +1457,10 @@
         State.role = null;
         State.isHost = false;
         State.room = null;
+        State.lobbyView = "invite";
+        State.localPhotoDataUrl = "";
+        State.localPhotoFile = null;
+        State.syncPhotoToGuest = false;
         State.renderedViewKey = "";
         State.revealedTriggered = false;
         this.clearSession();
@@ -1415,18 +1491,12 @@
             `}
 
             <div class="mb-8">
-              <div class="inline-flex flex-wrap justify-center gap-1.5 mb-3">
-                <span class="px-3 py-1 rounded-full bg-white border border-champagne/30 text-xs font-bold text-warmdark/75">💑 夫妻</span>
-                <span class="px-3 py-1 rounded-full bg-white border border-champagne/30 text-xs font-bold text-warmdark/75">💘 戀人</span>
-                <span class="px-3 py-1 rounded-full bg-white border border-champagne/30 text-xs font-bold text-warmdark/75">👯 閨蜜好友</span>
-                <span class="px-3 py-1 rounded-full bg-white border border-champagne/30 text-xs font-bold text-warmdark/75">🤜🤛 兄弟死黨</span>
-              </div>
               <p class="font-serif italic text-champagne text-lg sm:text-xl tracking-wide mb-1">Sync Party Edition</p>
               <h1 class="text-3xl sm:text-5xl font-black text-warmdark tracking-tight mb-3">
                 雙人默契大考驗 <span class="text-rosecoral">♥</span>
               </h1>
               <p class="text-sm sm:text-base text-warmdark/70 max-w-xl mx-auto leading-relaxed">
-                免安裝、掃碼即玩的互動默契派對！支援<b>默契選擇題</b>（如出國去哪玩、宵夜吃什麼）與<b>自由問答題</b>，60 秒同步盲答、逐題吐槽揭曉，最後一起刮開專屬回憶彩蛋 ✨
+                不限對象、自由填寫稱號！免安裝掃碼即玩，支援<b>默契選擇題</b>、<b>了解度 PK（關於我的 5 題）</b>與<b>自由問答題</b>，最後一起刮開專屬驚喜彩蛋 ✨
               </p>
             </div>
 
@@ -1484,12 +1554,11 @@
       async createRoom(mode) {
         const roomId = generateRoomCode();
         const isTwoPhone = mode === "two_phone";
-        const preset = RELATIONSHIP_PRESETS.couple;
+        const preset = DEFAULT_PARTY_PROFILE;
         const initialData = {
           meta: {
             mode,
-            relationship: "couple",
-            questionMode: "choice", // "choice" | "mixed" | "text"
+            questionMode: "choice", // "choice" | "about_me" | "mixed" | "text"
             status: "LOBBY",
             createdAt: Date.now(),
             title: preset.title,
@@ -1547,12 +1616,19 @@
         app.innerHTML = `
           <div class="party-card max-w-md mx-auto w-full rounded-3xl p-6 sm:p-8 text-center animate-pop">
             <div class="inline-block px-3.5 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold tracking-widest mb-3">
-              房間 ${escapeHtml(roomId)}・${preset.label}
+              房間 ${escapeHtml(roomId)}
             </div>
             <h2 class="text-2xl font-black text-warmdark mb-1">${escapeHtml(room.meta?.title || preset.title)}</h2>
-            <p class="text-sm text-warmdark/65 mb-6">
-              ${isTwoPhone ? "房主已邀請你加入雙手機默契派對！" : "請選擇你的玩家身分加入派對："}
+            <p class="text-sm text-warmdark/65 mb-5">
+              ${isTwoPhone ? "房主已邀請你加入雙手機默契派對！輸入你的稱號即可進入：" : "先填寫你的稱號，再選擇玩家座位加入派對："}
             </p>
+
+            <div class="text-left mb-5">
+              <label class="block text-xs font-bold text-warmdark/75 mb-1.5">🏷️ 你的稱號／暱稱（可自由填寫）</label>
+              <input id="join-custom-name" type="text" maxlength="16"
+                placeholder="例如：小明、寶貝、最佳拍檔…（留空沿用預設）"
+                class="w-full px-4 py-3 rounded-xl border border-champagne/40 bg-white text-sm font-bold text-warmdark focus:outline-none focus:border-rosecoral" />
+            </div>
 
             <div class="space-y-3 mb-6">
               ${!isTwoPhone ? `
@@ -1586,7 +1662,10 @@
       },
 
       async joinAsRole(roomId, role) {
-        await DB.updatePath(roomId, `players/${role}/joined`, true);
+        const customName = (document.getElementById("join-custom-name")?.value || "").trim();
+        const patch = { joined: true };
+        if (customName) patch.name = customName;
+        await DB.patchPath(roomId, `players/${role}`, patch);
         SFX.submit();
         this.enterRoom(roomId, role, false);
       },
@@ -1595,6 +1674,7 @@
         State.roomId = roomId;
         State.role = role;
         State.isHost = isHost;
+        State.lobbyView = "invite";
         State.renderedViewKey = "";
         State.revealedTriggered = false;
         this.saveSession();
@@ -1656,34 +1736,53 @@
           const p1Ready = room.players?.p1?.readyToPlay;
           const p2Ready = room.players?.p2?.readyToPlay;
           if (p1Ready && p2Ready && (!room.questions || room.questions.length === 0)) {
+            const isAboutMe = room.meta?.questionMode === "about_me";
             const d1 = room.players?.p1?.draftQuestions || [];
             const d2 = room.players?.p2?.draftQuestions || [];
-            const normalize = (item, author, idx, fallbackIdx) => {
+            const choicePool = isAboutMe ? ALL_ABOUT_ME_CHOICE : ALL_CHOICE_QUESTIONS;
+            const textPool = isAboutMe ? ALL_ABOUT_ME_TEXT : ALL_TEXT_QUESTIONS;
+
+            const normalize = (item, author, fallbackIdx) => {
+              const responder = author === "p1" ? "p2" : "p1";
               if (typeof item === "string") {
-                return { id: `q_${idx}`, author, type: "text", text: item };
+                return { author, responder, type: "text", text: item, correctAnswer: "" };
               }
               if (item && item.type === "choice") {
+                const opts = (item.options || []).filter(Boolean);
+                const ci = typeof item.correctIndex === "number" && opts[item.correctIndex] ? item.correctIndex : 0;
+                const correctAnswer = item.correctAnswer || (isAboutMe ? (opts[ci] || "") : "");
                 return {
-                  id: `q_${idx}`,
                   author,
+                  responder,
                   type: "choice",
-                  text: item.text || ALL_CHOICE_QUESTIONS[fallbackIdx].text,
-                  options: (item.options || []).filter(Boolean)
+                  text: item.text || choicePool[fallbackIdx % choicePool.length].text,
+                  options: opts,
+                  correctAnswer
                 };
               }
               return {
-                id: `q_${idx}`,
                 author,
+                responder,
                 type: "text",
-                text: item?.text || ALL_TEXT_QUESTIONS[fallbackIdx]
+                text: item?.text || textPool[fallbackIdx % textPool.length],
+                correctAnswer: item?.correctAnswer || ""
               };
             };
 
-            const merged = [];
+            const rawMerged = [];
             for (let i = 0; i < 5; i++) {
-              merged.push(normalize(d1[i], "p1", merged.length, i));
-              merged.push(normalize(d2[i], "p2", merged.length, i + 5));
+              rawMerged.push(normalize(d1[i], "p1", i));
+              rawMerged.push(normalize(d2[i], "p2", i + 5));
             }
+            // 「關於我的 5 題」模式隨機混洗，讓兩邊題目完全交錯混合回答
+            if (isAboutMe) {
+              for (let i = rawMerged.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rawMerged[i], rawMerged[j]] = [rawMerged[j], rawMerged[i]];
+              }
+            }
+            const merged = rawMerged.map((q, idx) => ({ id: `q_${idx}`, ...q }));
+
             await DB.updatePath(State.roomId, "questions", merged);
             await DB.patchPath(State.roomId, "meta", {
               status: "ANSWERING",
@@ -1695,9 +1794,16 @@
 
         if (status === "ANSWERING") {
           const idx = room.meta?.currentQuestionIndex || 0;
+          const q = room.questions?.[idx];
           const qId = `q_${idx}`;
           const ans = room.answers?.[qId];
-          if (ans?.p1?.submitted && ans?.p2?.submitted && !State.autoAdvanceLock) {
+          const isAboutMe = room.meta?.questionMode === "about_me";
+          const responder = q?.responder || (q?.author === "p1" ? "p2" : "p1");
+          const readyToAdvance = isAboutMe
+            ? Boolean(ans?.[responder]?.submitted)
+            : Boolean(ans?.p1?.submitted && ans?.p2?.submitted);
+
+          if (readyToAdvance && !State.autoAdvanceLock) {
             State.autoAdvanceLock = true;
             setTimeout(async () => {
               const latest = State.room;
@@ -1707,7 +1813,7 @@
               }
               await this.advanceFromAnswering(idx, latest.questions?.length || 10);
               State.autoAdvanceLock = false;
-            }, 1500);
+            }, 1300);
           }
         }
       },
@@ -1728,16 +1834,56 @@
       },
 
       /* -------------------------------------------------------------------
-       * 階段 1：大廳設定與連線（LOBBY）
+       * 階段 1：大廳入口（invite）與 房主秘密設定頁（settings）分離
        * ------------------------------------------------------------------- */
+      openLobbySettings() {
+        if (!State.isHost || !State.room) return;
+        SFX.tick();
+        State.lobbyView = "settings";
+        this.renderLobby(State.room);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+
+      async closeLobbySettings() {
+        if (!State.isHost || !State.room) return;
+        SFX.submit();
+        // 立刻寫入尚未觸發 debounce 的表單變更
+        clearTimeout(this.lobbySaveTimer);
+        const titleEl = document.getElementById("lobby-title-input");
+        if (titleEl && State.roomId) {
+          const preset = getPreset(State.room);
+          const title = titleEl.value.trim() || preset.title;
+          const p1Name = document.getElementById("lobby-p1-name")?.value.trim() || preset.p1Name;
+          const p2Name = document.getElementById("lobby-p2-name")?.value.trim() || preset.p2Name;
+          const punishment = document.getElementById("lobby-punish-input")?.value.trim() || preset.punishment;
+          const ytRaw = document.getElementById("lobby-yt-input")?.value.trim() || "";
+          const ytId = MusicEngine.parseYouTubeId(ytRaw);
+          await DB.patchPath(State.roomId, "meta", { title, punishment, youtubeId: ytId });
+          await DB.updatePath(State.roomId, "players/p1/name", p1Name);
+          await DB.updatePath(State.roomId, "players/p2/name", p2Name);
+        }
+        State.lobbyView = "invite";
+        this.renderLobby(State.room);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        UI.toast("🔒 已隱藏秘密設定，可放心讓對方掃碼加入！");
+      },
+
       renderLobby(room) {
-        const viewKey = `LOBBY_${State.isHost ? "HOST" : "GUEST"}`;
+        const hostSubView = State.lobbyView === "settings" ? "settings" : "invite";
+        const viewKey = State.isHost ? `LOBBY_HOST_${hostSubView}` : "LOBBY_GUEST";
         const preset = getPreset(room);
         const p1 = room.players?.p1 || {};
         const p2 = room.players?.p2 || {};
         const bothJoined = Boolean(p1.joined && p2.joined);
+        const joinedCount = (p1.joined ? 1 : 0) + (p2.joined ? 1 : 0);
         const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${State.roomId}`;
         const qMode = room.meta?.questionMode || "choice";
+        const qModeLabel =
+          qMode === "about_me" ? "🧠 了解度 PK（關於我的 5 題）" :
+          qMode === "choice" ? "☑️ 默契選擇題" :
+          qMode === "mixed" ? "🔀 混合自由選" : "✍️ 自由問答題";
+        const hasSurprisePhoto = Boolean(State.localPhotoDataUrl || room.scratch?.photoBase64);
+        const hasMusic = Boolean(room.meta?.youtubeId);
 
         if (State.renderedViewKey !== viewKey) {
           State.renderedViewKey = viewKey;
@@ -1747,154 +1893,71 @@
             app.innerHTML = `
               <div class="party-card max-w-md mx-auto w-full rounded-3xl p-7 text-center animate-pop">
                 <div class="text-5xl mb-3">🥂</div>
-                <div id="guest-lobby-preset" class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-2">${preset.label}</div>
+                <div id="guest-lobby-mode" class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-2">${qModeLabel}</div>
                 <h2 id="guest-lobby-title" class="text-2xl font-black text-warmdark mb-1">${escapeHtml(room.meta?.title)}</h2>
-                <p class="text-sm text-warmdark/65 mb-6">已成功連線！等待房主設定完成並開始派對…</p>
+                <p class="text-sm text-warmdark/65 mb-6">已成功連線！等待房主準備完成並開始派對…</p>
                 <div id="guest-lobby-players" class="grid grid-cols-2 gap-3 mb-6"></div>
-                <div class="p-4 rounded-2xl bg-blush/60 text-xs text-warmdark/75 leading-relaxed">
-                  💡 等等會先各自秘密出 5 題（支援<b>默契選擇題</b>與<b>自由問答題</b>），想不出題目也能一鍵從內建 45 題靈感庫抽題喔！
+                <div id="guest-lobby-tip" class="p-4 rounded-2xl bg-blush/60 text-xs text-warmdark/75 leading-relaxed">
+                  ${qMode === "about_me"
+                    ? "🧠 等等雙方會各自提出 <b>5 個關於自己的問題</b>並設定答案，接著混合輪流作答，看看誰更了解對方！"
+                    : "💡 等等會先各自秘密出 5 題（支援<b>默契選擇題</b>與<b>自由問答題</b>），想不出題目也能一鍵從內建題庫抽題喔！"}
                 </div>
               </div>
             `;
-          } else {
+          } else if (hostSubView === "invite") {
+            // ===== 獨立頁面 1：純淨邀請入口頁（無任何設定與劇透） =====
             const isTwoPhone = room.meta?.mode === "two_phone";
             app.innerHTML = `
-              <div class="w-full max-w-4xl mx-auto animate-pop">
+              <div class="w-full max-w-xl mx-auto animate-pop">
                 <div class="text-center mb-5">
-                  <span class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-2">
-                    ${isTwoPhone ? "📱 雙手機極簡模式（你是房主兼玩家 1）" : "📺 大屏派對模式（主控端）"}
-                  </span>
-                  <h1 class="text-2xl sm:text-4xl font-black text-warmdark">派對大廳設定與連線</h1>
+                  <div class="inline-flex flex-wrap items-center justify-center gap-2 mb-2">
+                    <span class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold">
+                      ${isTwoPhone ? "📱 雙手機極簡模式（你是房主兼玩家 1）" : "📺 大屏派對模式（主控端）"}
+                    </span>
+                  </div>
+                  <h1 id="invite-party-title" class="text-2xl sm:text-4xl font-black text-warmdark">${escapeHtml(room.meta?.title || preset.title)}</h1>
+                  <p class="text-xs sm:text-sm text-warmdark/60 mt-1.5">邀請入口畫面（已隱藏所有秘密設定與驚喜底圖）</p>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-                  <!-- Left: QR Code & Players -->
-                  <div class="md:col-span-5 party-card rounded-3xl p-6 flex flex-col items-center text-center justify-between">
-                    <div class="w-full">
-                      <p class="text-xs font-bold text-warmdark/60 mb-1">房間代碼</p>
-                      <div class="text-3xl sm:text-4xl font-black tracking-[0.2em] text-rosecoral mb-4">${State.roomId}</div>
-                      <div class="bg-white p-3.5 rounded-2xl border border-champagne/30 inline-block shadow-sm mb-3">
-                        <div id="lobby-qrcode"></div>
-                      </div>
-                      <p class="text-xs text-warmdark/60 mb-3">
-                        ${isTwoPhone ? "請夥伴掃碼，或直接複製連結用 LINE 傳送" : "請兩位玩家用手機掃描 QR Code 加入"}
-                      </p>
-                      <button onclick="App.copyInviteLink()" class="w-full py-2.5 px-4 rounded-xl bg-blush text-rosecoral font-bold text-sm hover:bg-rosecoral hover:text-white transition mb-5">
-                        🔗 複製邀請連結
-                      </button>
-                    </div>
+                <div class="party-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center">
+                  <p class="text-xs font-bold text-warmdark/60 mb-1">房間代碼</p>
+                  <div class="text-4xl sm:text-5xl font-black tracking-[0.22em] text-rosecoral mb-4">${State.roomId}</div>
 
-                    <div class="w-full">
-                      <div id="host-lobby-players" class="grid grid-cols-2 gap-2.5 mb-4"></div>
-                      <button id="btn-start-creating" onclick="App.startCreating()" disabled
-                        class="w-full py-3.5 rounded-2xl font-black text-base shadow-lg transition disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-r from-rosecoral to-pink-500 text-white hover:opacity-95">
-                        等待雙方加入中…
-                      </button>
-                      ${!DB.isFirebase() ? `
-                        <a href="${inviteUrl}" target="_blank" class="mt-2.5 inline-block text-xs text-rosecoral underline font-medium">
-                          ⚡ 本機測試：點此開新分頁模擬夥伴加入
-                        </a>
-                      ` : ""}
-                    </div>
+                  <div class="bg-white p-4 rounded-2xl border border-champagne/30 inline-block shadow-sm mb-3">
+                    <div id="lobby-qrcode"></div>
                   </div>
+                  <p class="text-xs sm:text-sm text-warmdark/65 mb-4">
+                    ${isTwoPhone ? "請夥伴掃描 QR Code，或直接複製連結用 LINE 傳送" : "請兩位玩家用手機掃描 QR Code 加入派對"}
+                  </p>
 
-                  <!-- Right: Party Settings -->
-                  <div class="md:col-span-7 party-card rounded-3xl p-6 space-y-4">
-                    <!-- Relationship Theme Picker -->
-                    <div>
-                      <label class="block text-sm font-bold text-warmdark mb-2">🎭 選擇關係主題（一鍵套用暱稱與小約定，可再自訂）</label>
-                      <div id="rel-preset-pills" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        ${Object.values(RELATIONSHIP_PRESETS).map(pr => `
-                          <button type="button" data-rel="${pr.id}" onclick="App.applyRelationshipPreset('${pr.id}')"
-                            class="px-2.5 py-2 rounded-xl border text-xs font-bold transition">
-                            ${pr.label}
-                          </button>
-                        `).join("")}
-                      </div>
-                    </div>
+                  <button onclick="App.copyInviteLink()" class="w-full max-w-xs py-2.5 px-4 rounded-xl bg-blush text-rosecoral font-bold text-sm hover:bg-rosecoral hover:text-white transition mb-5">
+                    🔗 複製邀請連結
+                  </button>
 
-                    <!-- Question Type Mode Picker -->
-                    <div>
-                      <label class="block text-sm font-bold text-warmdark mb-2">📝 預設出題題型</label>
-                      <div id="qmode-pills" class="grid grid-cols-3 gap-2">
-                        <button type="button" data-qmode="choice" onclick="App.setQuestionMode('choice')" class="px-2 py-2 rounded-xl border text-xs font-bold transition">
-                          ☑️ 默契選擇題
-                        </button>
-                        <button type="button" data-qmode="mixed" onclick="App.setQuestionMode('mixed')" class="px-2 py-2 rounded-xl border text-xs font-bold transition">
-                          🔀 混合自由選
-                        </button>
-                        <button type="button" data-qmode="text" onclick="App.setQuestionMode('text')" class="px-2 py-2 rounded-xl border text-xs font-bold transition">
-                          ✍️ 自由問答題
-                        </button>
-                      </div>
-                      <p class="text-[11px] text-warmdark/55 mt-1">※ 進入出題階段後，每一題仍可隨時單獨切換選擇題或問答題。</p>
-                    </div>
+                  <!-- Spoiler-free status badges -->
+                  <div id="invite-status-pills" class="flex flex-wrap items-center justify-center gap-2 mb-5"></div>
 
-                    <!-- Surprise Photo Upload -->
-                    <div>
-                      <label class="block text-sm font-bold text-warmdark mb-1.5">🎁 上傳終極驚喜照片（刮刮樂底圖）</label>
-                      <div class="flex items-center gap-4">
-                        <div id="photo-preview-box" class="w-16 h-16 rounded-2xl bg-blush border border-champagne/40 overflow-hidden shrink-0 flex items-center justify-center text-2xl">
-                          🖼️
-                        </div>
-                        <div class="flex-1">
-                          <input id="photo-file-input" type="file" accept="image/*" onchange="App.handlePhotoUpload(event)"
-                            class="block w-full text-xs text-warmdark/70 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rosecoral/10 file:text-rosecoral hover:file:bg-rosecoral/20 cursor-pointer" />
-                          <p class="text-[11px] text-warmdark/55 mt-1">
-                            ${isTwoPhone ? "預設僅保留於你的手機本地刮開（未上傳雲端）；未上傳將使用內建插畫。" : "照片僅存在本機瀏覽器記憶體，零上傳最隱私（未上傳則使用內建插畫）。"}
-                          </p>
-                          ${isTwoPhone ? `
-                            <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-warmdark/80 cursor-pointer">
-                              <input id="chk-sync-photo" type="checkbox" onchange="App.toggleSyncPhoto(this.checked)" class="accent-rosecoral rounded" />
-                              <span>同步壓縮版照片給夥伴手機觀看（結束房間即清除）</span>
-                            </label>
-                          ` : ""}
-                        </div>
-                      </div>
-                    </div>
+                  <!-- Players Join Status -->
+                  <div id="host-lobby-players" class="w-full grid grid-cols-2 gap-3 mb-5"></div>
 
-                    <!-- Background Music -->
-                    <div>
-                      <label class="block text-sm font-bold text-warmdark mb-1.5">🎵 背景音樂（YouTube 連結，選填）</label>
-                      <div class="flex gap-2 mb-1.5">
-                        <input id="lobby-yt-input" type="text" placeholder="貼上 YouTube / Shorts / YT Music 網址"
-                          value="${room.meta?.youtubeId ? `https://youtu.be/${room.meta.youtubeId}` : ''}"
-                          oninput="App.saveLobbyMetaDebounced()"
-                          class="flex-1 px-3 py-2 rounded-xl border border-champagne/40 bg-white text-xs sm:text-sm focus:outline-none focus:border-rosecoral" />
-                        <button onclick="App.testLobbyMusic()" class="px-3 py-2 rounded-xl bg-champagne/20 text-warmdark font-bold text-xs hover:bg-champagne/35 transition shrink-0">
-                          ▶ 試播
-                        </button>
-                      </div>
-                      <div class="flex flex-wrap gap-1.5">
-                        <button onclick="UI.fillPresetMusic('lobby-yt-input', 0)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🎹 浪漫鋼琴</button>
-                        <button onclick="UI.fillPresetMusic('lobby-yt-input', 1)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">☕ 爵士微醺</button>
-                        <button onclick="UI.fillPresetMusic('lobby-yt-input', 2)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🌙 溫馨弦樂</button>
-                      </div>
-                    </div>
+                  <button id="btn-start-creating" onclick="App.startCreating()" disabled
+                    class="w-full py-4 rounded-2xl font-black text-base shadow-lg transition disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-r from-rosecoral to-pink-500 text-white hover:opacity-95">
+                    等待雙方加入中…
+                  </button>
 
-                    <!-- Party Details -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold text-warmdark/75 mb-1">派對標題</label>
-                        <input id="lobby-title-input" type="text" value="${escapeHtml(room.meta?.title || preset.title)}" oninput="App.saveLobbyMetaDebounced()"
-                          class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
-                      </div>
-                      <div>
-                        <label class="block text-xs font-bold text-warmdark/75 mb-1">玩家 1 暱稱</label>
-                        <input id="lobby-p1-name" type="text" value="${escapeHtml(p1.name || preset.p1Name)}" oninput="App.saveLobbyMetaDebounced()"
-                          class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
-                      </div>
-                      <div>
-                        <label class="block text-xs font-bold text-warmdark/75 mb-1">玩家 2 暱稱</label>
-                        <input id="lobby-p2-name" type="text" value="${escapeHtml(p2.name || preset.p2Name)}" oninput="App.saveLobbyMetaDebounced()"
-                          class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
-                      </div>
-                      <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold text-warmdark/75 mb-1">默契未達標的小約定／小懲罰</label>
-                        <input id="lobby-punish-input" type="text" value="${escapeHtml(room.meta?.punishment || preset.punishment)}" oninput="App.saveLobbyMetaDebounced()"
-                          class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
-                      </div>
-                    </div>
+                  ${!DB.isFirebase() ? `
+                    <a href="${inviteUrl}" target="_blank" class="mt-3 inline-block text-xs text-rosecoral underline font-medium">
+                      ⚡ 本機測試：點此開新分頁模擬夥伴加入
+                    </a>
+                  ` : ""}
+
+                  <!-- Separated Settings Page Entry -->
+                  <div class="w-full mt-5 pt-4 border-t border-champagne/25 flex flex-col sm:flex-row items-center justify-between gap-2">
+                    <span class="text-[11px] text-warmdark/55">想偷放驚喜照片、音樂或修改小約定？</span>
+                    <button onclick="App.openLobbySettings()"
+                      class="w-full sm:w-auto px-4 py-2 rounded-xl border border-champagne/50 bg-white hover:border-rosecoral hover:text-rosecoral text-xs font-bold text-warmdark transition flex items-center justify-center gap-1.5">
+                      ⚙️ 進入房主秘密設定頁
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1904,27 +1967,168 @@
             if (qrContainer && typeof QRCode !== "undefined") {
               new QRCode(qrContainer, {
                 text: inviteUrl,
-                width: 164,
-                height: 164,
+                width: 180,
+                height: 180,
                 colorDark: "#2D2424",
                 colorLight: "#FFFFFF",
                 correctLevel: QRCode.CorrectLevel.M
               });
             }
+          } else {
+            // ===== 獨立頁面 2：房主秘密設定頁（完全與入口分開，保護驚喜） =====
+            const isTwoPhone = room.meta?.mode === "two_phone";
+            app.innerHTML = `
+              <div class="w-full max-w-2xl mx-auto animate-pop">
+                <!-- Privacy Banner & Header -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <button onclick="App.closeLobbySettings()"
+                    class="px-3.5 py-2 rounded-xl bg-white border border-champagne/40 text-xs font-bold text-warmdark hover:border-rosecoral hover:text-rosecoral transition">
+                    ← 返回邀請入口
+                  </button>
+                  <span id="settings-join-status" class="px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold">
+                    目前連線：${joinedCount} / 2 人
+                  </span>
+                </div>
+
+                <div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-start gap-3 text-left">
+                  <span class="text-2xl leading-none">🤫</span>
+                  <div>
+                    <div class="text-sm font-black text-amber-900">房主秘密設定頁面（防劇透模式）</div>
+                    <p class="text-xs text-amber-800/85 mt-0.5 leading-relaxed">
+                      請趁對方沒看螢幕時設定驚喜照片、小約定與背景音樂。完成後點擊「返回邀請入口」，所有秘密內容都會隱藏，讓對方掃碼時保有滿滿驚喜！
+                    </p>
+                  </div>
+                </div>
+
+                <div class="party-card rounded-3xl p-6 sm:p-7 space-y-5">
+                  <!-- Question Type Mode Picker -->
+                  <div>
+                    <label class="block text-sm font-bold text-warmdark mb-2">📝 選擇遊玩題組與題型</label>
+                    <div id="qmode-pills" class="grid grid-cols-2 gap-2">
+                      <button type="button" data-qmode="about_me" onclick="App.setQuestionMode('about_me')" class="px-3 py-2.5 rounded-xl border text-xs font-bold transition text-left">
+                        <div>🧠 了解度 PK（關於我的 5 題）</div>
+                        <div class="text-[10px] opacity-75 font-normal mt-0.5">各出 5 題考對方，混合回答比誰更懂對方</div>
+                      </button>
+                      <button type="button" data-qmode="choice" onclick="App.setQuestionMode('choice')" class="px-3 py-2.5 rounded-xl border text-xs font-bold transition text-left">
+                        <div>☑️ 默契選擇題</div>
+                        <div class="text-[10px] opacity-75 font-normal mt-0.5">雙方同選一題，選一樣直接判答對</div>
+                      </button>
+                      <button type="button" data-qmode="mixed" onclick="App.setQuestionMode('mixed')" class="px-3 py-2.5 rounded-xl border text-xs font-bold transition text-left">
+                        <div>🔀 混合自由選</div>
+                        <div class="text-[10px] opacity-75 font-normal mt-0.5">選擇題與問答題自由搭配</div>
+                      </button>
+                      <button type="button" data-qmode="text" onclick="App.setQuestionMode('text')" class="px-3 py-2.5 rounded-xl border text-xs font-bold transition text-left">
+                        <div>✍️ 自由問答題</div>
+                        <div class="text-[10px] opacity-75 font-normal mt-0.5">純文字自由作答、翻牌吐槽判定</div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Surprise Photo Upload -->
+                  <div class="p-4 rounded-2xl bg-blush/35 border border-rosecoral/20">
+                    <div class="flex items-center justify-between mb-2">
+                      <label class="block text-sm font-bold text-warmdark">🎁 上傳終極驚喜照片（刮刮樂底圖）</label>
+                      ${State.localPhotoDataUrl ? `
+                        <button type="button" onclick="App.clearSurprisePhoto()" class="text-[11px] text-rosecoral underline hover:opacity-80 font-bold">
+                          移除照片
+                        </button>
+                      ` : ""}
+                    </div>
+                    <div class="flex items-center gap-4">
+                      <div id="photo-preview-box" class="w-16 h-16 rounded-2xl bg-white border border-champagne/40 overflow-hidden shrink-0 flex items-center justify-center text-2xl">
+                        ${State.localPhotoDataUrl ? `<img src="${State.localPhotoDataUrl}" class="w-full h-full object-cover" />` : "🖼️"}
+                      </div>
+                      <div class="flex-1">
+                        <input id="photo-file-input" type="file" accept="image/*" onchange="App.handlePhotoUpload(event)"
+                          class="block w-full text-xs text-warmdark/70 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rosecoral/10 file:text-rosecoral hover:file:bg-rosecoral/20 cursor-pointer" />
+                        <p class="text-[11px] text-warmdark/60 mt-1">
+                          ${isTwoPhone ? "預設僅保留於你的手機本地刮開（未上傳雲端）；未上傳將使用內建插畫。" : "照片僅存在本機瀏覽器記憶體，零上傳最隱私（未上傳則使用內建插畫）。"}
+                        </p>
+                        ${isTwoPhone ? `
+                          <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-warmdark/80 cursor-pointer">
+                            <input id="chk-sync-photo" type="checkbox" ${State.syncPhotoToGuest ? "checked" : ""} onchange="App.toggleSyncPhoto(this.checked)" class="accent-rosecoral rounded" />
+                            <span>同步壓縮版照片給夥伴手機觀看（結束房間即清除）</span>
+                          </label>
+                        ` : ""}
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Background Music -->
+                  <div>
+                    <label class="block text-sm font-bold text-warmdark mb-1.5">🎵 背景音樂（YouTube 連結，選填）</label>
+                    <div class="flex gap-2 mb-1.5">
+                      <input id="lobby-yt-input" type="text" placeholder="貼上 YouTube / Shorts / YT Music 網址"
+                        value="${room.meta?.youtubeId ? `https://youtu.be/${room.meta.youtubeId}` : ''}"
+                        oninput="App.saveLobbyMetaDebounced()"
+                        class="flex-1 px-3 py-2 rounded-xl border border-champagne/40 bg-white text-xs sm:text-sm focus:outline-none focus:border-rosecoral" />
+                      <button onclick="App.testLobbyMusic()" class="px-3 py-2 rounded-xl bg-champagne/20 text-warmdark font-bold text-xs hover:bg-champagne/35 transition shrink-0">
+                        ▶ 試播
+                      </button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button onclick="UI.fillPresetMusic('lobby-yt-input', 0)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🎹 浪漫鋼琴</button>
+                      <button onclick="UI.fillPresetMusic('lobby-yt-input', 1)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">☕ 爵士微醺</button>
+                      <button onclick="UI.fillPresetMusic('lobby-yt-input', 2)" class="text-[11px] px-2.5 py-1 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🌙 溫馨弦樂</button>
+                    </div>
+                  </div>
+
+                  <!-- Party Details -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2">
+                      <label class="block text-xs font-bold text-warmdark/75 mb-1">派對標題</label>
+                      <input id="lobby-title-input" type="text" value="${escapeHtml(room.meta?.title || preset.title)}" oninput="App.saveLobbyMetaDebounced()"
+                        class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-warmdark/75 mb-1">玩家 1 稱號／暱稱</label>
+                      <input id="lobby-p1-name" type="text" placeholder="自由輸入稱號" value="${escapeHtml(p1.name || preset.p1Name)}" oninput="App.saveLobbyMetaDebounced()"
+                        class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-warmdark/75 mb-1">玩家 2 稱號／暱稱</label>
+                      <input id="lobby-p2-name" type="text" placeholder="自由輸入稱號" value="${escapeHtml(p2.name || preset.p2Name)}" oninput="App.saveLobbyMetaDebounced()"
+                        class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block text-xs font-bold text-warmdark/75 mb-1">🤫 默契未達標的小約定／小懲罰（入口頁會隱藏）</label>
+                      <input id="lobby-punish-input" type="text" value="${escapeHtml(room.meta?.punishment || preset.punishment)}" oninput="App.saveLobbyMetaDebounced()"
+                        class="w-full px-3 py-2 rounded-xl border border-champagne/40 bg-white text-sm focus:outline-none focus:border-rosecoral" />
+                    </div>
+                  </div>
+
+                  <button onclick="App.closeLobbySettings()"
+                    class="w-full py-3.5 rounded-2xl font-black text-base shadow-lg bg-gradient-to-r from-rosecoral to-pink-500 text-white hover:opacity-95 transition">
+                    🔒 完成設定，前往邀請入口（隱藏驚喜） →
+                  </button>
+                </div>
+              </div>
+            `;
           }
         }
 
-        // Update active pills styling
-        document.querySelectorAll("#rel-preset-pills button").forEach(btn => {
-          const active = btn.dataset.rel === (room.meta?.relationship || "couple");
-          btn.className = `px-2.5 py-2 rounded-xl border text-xs font-bold transition ${active ? "bg-rosecoral text-white border-rosecoral shadow-sm" : "bg-white border-champagne/35 text-warmdark/80 hover:border-rosecoral"
-            }`;
-        });
+        // Update active pills styling (when on settings page)
         document.querySelectorAll("#qmode-pills button").forEach(btn => {
           const active = btn.dataset.qmode === qMode;
-          btn.className = `px-2 py-2 rounded-xl border text-xs font-bold transition ${active ? "bg-warmdark text-white border-warmdark shadow-sm" : "bg-white border-champagne/35 text-warmdark/80 hover:border-warmdark"
+          btn.className = `px-3 py-2.5 rounded-xl border text-xs font-bold transition text-left ${active ? "bg-rosecoral text-white border-rosecoral shadow-sm" : "bg-white border-champagne/35 text-warmdark/80 hover:border-rosecoral"
             }`;
         });
+
+        const settingsJoinBadge = document.getElementById("settings-join-status");
+        if (settingsJoinBadge) {
+          settingsJoinBadge.textContent = bothJoined ? "✅ 雙方皆已加入（2 / 2 人）" : `目前連線：${joinedCount} / 2 人`;
+        }
+
+        const inviteTitle = document.getElementById("invite-party-title");
+        if (inviteTitle) inviteTitle.textContent = room.meta?.title || preset.title;
+        const invitePills = document.getElementById("invite-status-pills");
+        if (invitePills) {
+          invitePills.innerHTML = `
+            <span class="px-2.5 py-1 rounded-full bg-cream border border-champagne/35 text-[11px] font-bold text-warmdark/75">${qModeLabel}</span>
+            ${hasSurprisePhoto ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 border border-rosecoral/30 text-[11px] font-bold text-rosecoral">🎁 專屬驚喜彩蛋已封存</span>` : ""}
+            ${hasMusic ? `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">🎵 背景音樂已就緒</span>` : ""}
+          `;
+        }
 
         const playerCardsHtml = `
           <div class="p-3 rounded-2xl border ${p1.joined ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}">
@@ -1945,36 +2149,20 @@
         if (guestPlayers) guestPlayers.innerHTML = playerCardsHtml;
         const guestTitle = document.getElementById("guest-lobby-title");
         if (guestTitle) guestTitle.textContent = room.meta?.title || preset.title;
-        const guestPreset = document.getElementById("guest-lobby-preset");
-        if (guestPreset) guestPreset.textContent = preset.label;
+        const guestMode = document.getElementById("guest-lobby-mode");
+        if (guestMode) guestMode.textContent = qModeLabel;
+        const guestTip = document.getElementById("guest-lobby-tip");
+        if (guestTip) {
+          guestTip.innerHTML = qMode === "about_me"
+            ? "🧠 等等雙方會各自提出 <b>5 個關於自己的問題</b>並設定答案，接著混合輪流作答，看看誰更了解對方！"
+            : "💡 等等會先各自秘密出 5 題（支援<b>默契選擇題</b>與<b>自由問答題</b>），想不出題目也能一鍵從內建題庫抽題喔！";
+        }
 
         const startBtn = document.getElementById("btn-start-creating");
         if (startBtn) {
           startBtn.disabled = !bothJoined;
-          startBtn.textContent = bothJoined ? "✨ 開始秘密出題" : "等待雙方加入中…";
+          startBtn.textContent = bothJoined ? (qMode === "about_me" ? "🧠 開始出「關於我的 5 題」" : "✨ 開始秘密出題") : "等待雙方加入中…";
         }
-      },
-
-      async applyRelationshipPreset(relId) {
-        const pr = RELATIONSHIP_PRESETS[relId];
-        if (!pr || !State.roomId || !State.isHost) return;
-        SFX.tick();
-        const titleEl = document.getElementById("lobby-title-input");
-        const p1El = document.getElementById("lobby-p1-name");
-        const p2El = document.getElementById("lobby-p2-name");
-        const punEl = document.getElementById("lobby-punish-input");
-        if (titleEl) titleEl.value = pr.title;
-        if (p1El) p1El.value = pr.p1Name;
-        if (p2El) p2El.value = pr.p2Name;
-        if (punEl) punEl.value = pr.punishment;
-
-        await DB.patchPath(State.roomId, "meta", {
-          relationship: relId,
-          title: pr.title,
-          punishment: pr.punishment
-        });
-        await DB.updatePath(State.roomId, "players/p1/name", pr.p1Name);
-        await DB.updatePath(State.roomId, "players/p2/name", pr.p2Name);
       },
 
       async setQuestionMode(qMode) {
@@ -2005,6 +2193,7 @@
       async handlePhotoUpload(ev) {
         const file = ev.target.files?.[0];
         if (!file) return;
+        State.localPhotoFile = file;
         const reader = new FileReader();
         reader.onload = async (e) => {
           State.localPhotoDataUrl = e.target.result;
@@ -2017,8 +2206,26 @@
             await DB.updatePath(State.roomId, "scratch/photoBase64", compressed);
             UI.toast("已同步壓縮版照片給夥伴端 📸");
           }
+          // 重新渲染以顯示「移除照片」按鈕
+          if (State.lobbyView === "settings" && State.room) {
+            State.renderedViewKey = "";
+            this.renderLobby(State.room);
+          }
         };
         reader.readAsDataURL(file);
+      },
+
+      async clearSurprisePhoto() {
+        State.localPhotoDataUrl = "";
+        State.localPhotoFile = null;
+        if (State.roomId) {
+          await DB.updatePath(State.roomId, "scratch/photoBase64", "");
+        }
+        UI.toast("已移除驚喜照片，將改用內建浪漫插畫");
+        if (State.lobbyView === "settings" && State.room) {
+          State.renderedViewKey = "";
+          this.renderLobby(State.room);
+        }
       },
 
       async toggleSyncPhoto(checked) {
@@ -2028,7 +2235,7 @@
           await DB.updatePath(State.roomId, "scratch/photoBase64", "");
           UI.toast("已關閉同步，照片僅保留於房主手機");
         } else {
-          const file = document.getElementById("photo-file-input")?.files?.[0];
+          const file = State.localPhotoFile || document.getElementById("photo-file-input")?.files?.[0];
           if (file) {
             const compressed = await compressImageToBase64(file);
             await DB.updatePath(State.roomId, "scratch/photoBase64", compressed);
@@ -2082,32 +2289,49 @@
           const app = document.getElementById("app");
 
           if (isBigscreenHost) {
+            const isAboutMe = room.meta?.questionMode === "about_me";
             const quote = WAITING_QUOTES[Math.floor(Math.random() * WAITING_QUOTES.length)];
             app.innerHTML = `
               <div class="party-card max-w-3xl mx-auto w-full rounded-3xl p-8 sm:p-12 text-center animate-pop">
-                <div class="inline-block px-4 py-1.5 rounded-full bg-blush text-rosecoral font-bold text-sm mb-4">階段 1 / 3・秘密出題中</div>
-                <h1 class="text-3xl sm:text-5xl font-black text-warmdark mb-3">請在各自手機上出 5 道題！</h1>
+                <div class="inline-block px-4 py-1.5 rounded-full bg-blush text-rosecoral font-bold text-sm mb-4">
+                  階段 1 / 3・${isAboutMe ? "🧠 了解度 PK 出題中" : "秘密出題中"}
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-black text-warmdark mb-3">
+                  ${isAboutMe ? "請各自出 5 題「關於自己」的問題！" : "請在各自手機上出 5 道題！"}
+                </h1>
                 <p class="text-base sm:text-xl text-warmdark/65 mb-10">${quote}</p>
                 <div id="creating-progress-board" class="space-y-6 text-left max-w-xl mx-auto"></div>
               </div>
             `;
           } else {
             const qMode = room.meta?.questionMode || "choice";
+            const isAboutMe = qMode === "about_me";
             const existingDrafts = me.draftQuestions || [];
             // Initialize per-slot types according to room questionMode
             State.draftTypes = [0, 1, 2, 3, 4].map(i => {
               if (existingDrafts[i]?.type) return existingDrafts[i].type;
               if (qMode === "text") return "text";
-              if (qMode === "choice") return "choice";
+              if (qMode === "choice" || qMode === "about_me") return "choice";
               return i < 3 ? "choice" : "text";
             });
+            State.draftCorrectIndexes = [0, 1, 2, 3, 4].map(i =>
+              typeof existingDrafts[i]?.correctIndex === "number" ? existingDrafts[i].correctIndex : 0
+            );
 
             app.innerHTML = `
               <div class="w-full max-w-xl mx-auto animate-pop pb-28">
                 <div class="text-center mb-4">
-                  <span class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-1.5">秘密出題階段</span>
-                  <h2 class="text-2xl font-black text-warmdark">出 5 題來測測你們的默契！</h2>
-                  <p class="text-xs sm:text-sm text-warmdark/65 mt-1">每題可自由切換<b>選擇題</b>或<b>問答題</b>，也能點 🎲 一鍵抽題</p>
+                  <span class="inline-block px-3 py-1 rounded-full bg-blush text-rosecoral text-xs font-bold mb-1.5">
+                    ${isAboutMe ? "🧠 了解度 PK・秘密出題階段" : "秘密出題階段"}
+                  </span>
+                  <h2 class="text-2xl font-black text-warmdark">
+                    ${isAboutMe ? "提出 5 個關於「你自己」的問題！" : "出 5 題來測測你們的默契！"}
+                  </h2>
+                  <p class="text-xs sm:text-sm text-warmdark/65 mt-1">
+                    ${isAboutMe
+                      ? "請同時勾選或填寫<b>你的標準答案</b>，等等 10 題會混合出題，看誰更了解對方！"
+                      : "每題可自由切換<b>選擇題</b>或<b>問答題</b>，也能點 🎲 一鍵抽題"}
+                  </p>
                 </div>
 
                 <!-- Live Partner Progress Pill -->
@@ -2125,8 +2349,10 @@
                   ${[0, 1, 2, 3, 4].map(i => {
               const existing = existingDrafts[i];
               const type = State.draftTypes[i];
+              const ci = State.draftCorrectIndexes[i] || 0;
               const qText = typeof existing === "string" ? existing : (existing?.text || "");
               const opts = existing?.options || ["", "", "", ""];
+              const stdAns = existing?.correctAnswer || "";
               return `
                       <div class="party-card rounded-2xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
@@ -2153,17 +2379,27 @@
                           </div>
                         </div>
 
-                        <textarea id="q-draft-${i}" rows="2" placeholder="${type === 'choice' ? '例如：如果現在可以馬上出國 5 天，最想去哪裡？' : '例如：對方最常忘記帶出門的東西是什麼？'}"
+                        <textarea id="q-draft-${i}" rows="2" placeholder="${isAboutMe ? '例如：我心情不好時，最容易被哪一招哄好？' : (type === 'choice' ? '例如：如果現在可以馬上出國 5 天，最想去哪裡？' : '例如：對方最常忘記帶出門的東西是什麼？')}"
                           oninput="App.onDraftQuestionInput()"
                           class="w-full px-3 py-2 rounded-xl border border-champagne/35 bg-white text-sm focus:outline-none focus:border-rosecoral resize-none">${escapeHtml(qText)}</textarea>
 
                         <!-- Choice Options Panel -->
                         <div id="q-options-wrap-${i}" class="mt-2.5 space-y-1.5 ${type === 'choice' ? '' : 'hidden'}">
-                          <div class="text-[11px] text-warmdark/55 font-medium">設定選項（至少填寫 2 個選項，最多 4 個）：</div>
+                          <div class="text-[11px] text-warmdark/60 font-medium">
+                            ${isAboutMe ? '設定選項並點選左側字母標記「✅ 我的正確答案」（至少 2 個選項）：' : '設定選項（至少填寫 2 個選項，最多 4 個）：'}
+                          </div>
                           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                             ${[0, 1, 2, 3].map(oi => `
                               <div class="flex items-center gap-1.5">
-                                <span class="w-6 h-6 rounded-md bg-blush text-rosecoral text-xs font-black flex items-center justify-center shrink-0">${OPTION_LABELS[oi]}</span>
+                                ${isAboutMe ? `
+                                  <button type="button" id="q-corr-${i}-${oi}" onclick="App.setDraftCorrectIndex(${i}, ${oi})"
+                                    title="設為正確答案"
+                                    class="px-2 h-7 rounded-md text-[11px] font-black flex items-center justify-center shrink-0 border transition ${ci === oi ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm' : 'bg-blush text-rosecoral border-champagne/30 hover:border-emerald-400'}">
+                                    ${ci === oi ? `✓ ${OPTION_LABELS[oi]}` : OPTION_LABELS[oi]}
+                                  </button>
+                                ` : `
+                                  <span class="w-6 h-6 rounded-md bg-blush text-rosecoral text-xs font-black flex items-center justify-center shrink-0">${OPTION_LABELS[oi]}</span>
+                                `}
                                 <input id="q-opt-${i}-${oi}" type="text" value="${escapeHtml(opts[oi] || '')}"
                                   placeholder="${oi < 2 ? `選項 ${OPTION_LABELS[oi]}（必填）` : `選項 ${OPTION_LABELS[oi]}（選填）`}"
                                   oninput="App.onDraftQuestionInput()"
@@ -2172,6 +2408,16 @@
                             `).join("")}
                           </div>
                         </div>
+
+                        <!-- About Me Standard Answer for Text Question -->
+                        ${isAboutMe ? `
+                          <div id="q-text-ans-wrap-${i}" class="mt-2.5 ${type === 'text' ? '' : 'hidden'}">
+                            <label class="block text-[11px] font-bold text-emerald-700 mb-1">✅ 你的標準答案（必填，揭曉時供核對）：</label>
+                            <input id="q-text-ans-${i}" type="text" value="${escapeHtml(stdAns)}" placeholder="寫下關於你的正確答案…"
+                              oninput="App.onDraftQuestionInput()"
+                              class="w-full px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/40 text-xs font-bold text-warmdark focus:outline-none focus:border-emerald-500" />
+                          </div>
+                        ` : ""}
                       </div>
                     `;
             }).join("")}
@@ -2243,39 +2489,68 @@
         const btnC = document.getElementById(`qtype-choice-${idx}`);
         const btnT = document.getElementById(`qtype-text-${idx}`);
         const wrap = document.getElementById(`q-options-wrap-${idx}`);
+        const textAnsWrap = document.getElementById(`q-text-ans-wrap-${idx}`);
         const ta = document.getElementById(`q-draft-${idx}`);
+        const isAboutMe = State.room?.meta?.questionMode === "about_me";
 
         if (btnC) btnC.className = `px-2 py-1 rounded-md transition ${type === 'choice' ? 'bg-rosecoral text-white shadow-sm' : 'text-warmdark/70'}`;
         if (btnT) btnT.className = `px-2 py-1 rounded-md transition ${type === 'text' ? 'bg-rosecoral text-white shadow-sm' : 'text-warmdark/70'}`;
         if (wrap) wrap.classList.toggle("hidden", type !== "choice");
-        if (ta) ta.placeholder = type === "choice" ? "例如：如果現在可以馬上出國 5 天，最想去哪裡？" : "例如：對方最常忘記帶出門的東西是什麼？";
+        if (textAnsWrap) textAnsWrap.classList.toggle("hidden", type !== "text");
+        if (ta) ta.placeholder = isAboutMe
+          ? "例如：我心情不好時，最容易被哪一招哄好？"
+          : (type === "choice" ? "例如：如果現在可以馬上出國 5 天，最想去哪裡？" : "例如：對方最常忘記帶出門的東西是什麼？");
+        SFX.tick();
+        this.onDraftQuestionInput();
+      },
+
+      setDraftCorrectIndex(qIdx, optIdx) {
+        State.draftCorrectIndexes[qIdx] = optIdx;
+        for (let oi = 0; oi < 4; oi++) {
+          const btn = document.getElementById(`q-corr-${qIdx}-${oi}`);
+          if (!btn) continue;
+          const active = oi === optIdx;
+          btn.className = `px-2 h-7 rounded-md text-[11px] font-black flex items-center justify-center shrink-0 border transition ${active ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm' : 'bg-blush text-rosecoral border-champagne/30 hover:border-emerald-400'}`;
+          btn.textContent = active ? `✓ ${OPTION_LABELS[oi]}` : OPTION_LABELS[oi];
+        }
         SFX.tick();
         this.onDraftQuestionInput();
       },
 
       getCurrentDraftObjects() {
+        const isAboutMe = State.room?.meta?.questionMode === "about_me";
         const res = [];
         for (let i = 0; i < 5; i++) {
           const type = State.draftTypes[i] || "choice";
           const text = (document.getElementById(`q-draft-${i}`)?.value || "").trim();
-          const options = [0, 1, 2, 3].map(oi => (document.getElementById(`q-opt-${i}-${oi}`)?.value || "").trim()).filter(Boolean);
-          res.push({ type, text, options });
+          const rawOpts = [0, 1, 2, 3].map(oi => (document.getElementById(`q-opt-${i}-${oi}`)?.value || "").trim());
+          const options = rawOpts.filter(Boolean);
+          const ci = State.draftCorrectIndexes[i] || 0;
+          const correctAnswer = type === "choice"
+            ? (isAboutMe ? (rawOpts[ci] || "") : "")
+            : (document.getElementById(`q-text-ans-${i}`)?.value || "").trim();
+          const filteredCorrectIdx = type === "choice" ? Math.max(0, options.indexOf(rawOpts[ci])) : 0;
+          res.push({ type, text, options, correctIndex: filteredCorrectIdx, correctAnswer });
         }
         return res;
       },
 
       randomFillQuestion(idx) {
         const type = State.draftTypes[idx] || "choice";
+        const isAboutMe = State.room?.meta?.questionMode === "about_me";
         const usedTexts = this.getCurrentDraftObjects().map(d => d.text);
 
         if (type === "choice") {
-          const avail = ALL_CHOICE_QUESTIONS.filter(item => !usedTexts.includes(item.text));
-          const pool = avail.length > 0 ? avail : ALL_CHOICE_QUESTIONS;
+          const src = isAboutMe ? ALL_ABOUT_ME_CHOICE : ALL_CHOICE_QUESTIONS;
+          const avail = src.filter(item => !usedTexts.includes(item.text));
+          const pool = avail.length > 0 ? avail : src;
           const pick = pool[Math.floor(Math.random() * pool.length)];
           this.fillChoiceSlot(idx, pick.text, pick.options);
+          if (isAboutMe) this.setDraftCorrectIndex(idx, 0);
         } else {
-          const avail = ALL_TEXT_QUESTIONS.filter(q => !usedTexts.includes(q));
-          const pool = avail.length > 0 ? avail : ALL_TEXT_QUESTIONS;
+          const src = isAboutMe ? ALL_ABOUT_ME_TEXT : ALL_TEXT_QUESTIONS;
+          const avail = src.filter(q => !usedTexts.includes(q));
+          const pool = avail.length > 0 ? avail : src;
           const pick = pool[Math.floor(Math.random() * pool.length)];
           const el = document.getElementById(`q-draft-${idx}`);
           if (el) el.value = pick;
@@ -2309,9 +2584,12 @@
       },
 
       pickChoiceFromQBank(gi, ii) {
-        const item = CHOICE_QUESTION_BANK[gi]?.items?.[ii];
+        const isAboutMe = State.room?.meta?.questionMode === "about_me";
+        const bank = isAboutMe ? ABOUT_ME_CHOICE_BANK : CHOICE_QUESTION_BANK;
+        const item = bank[gi]?.items?.[ii];
         if (item) {
           this.fillChoiceSlot(State.activeQBankTargetIndex, item.text, item.options);
+          if (isAboutMe) this.setDraftCorrectIndex(State.activeQBankTargetIndex, 0);
           SFX.tick();
           this.onDraftQuestionInput();
         }
@@ -2340,6 +2618,7 @@
       },
 
       async lockQuestions() {
+        const isAboutMe = State.room?.meta?.questionMode === "about_me";
         const drafts = this.getCurrentDraftObjects();
         for (let i = 0; i < 5; i++) {
           const d = drafts[i];
@@ -2351,6 +2630,15 @@
           if (d.type === "choice" && d.options.length < 2) {
             UI.toast(`第 ${i + 1} 題是選擇題，請至少填寫 2 個選項！`, "error");
             document.getElementById(`q-opt-${i}-0`)?.focus();
+            return;
+          }
+          if (isAboutMe && d.type === "choice" && !d.correctAnswer) {
+            UI.toast(`第 ${i + 1} 題請點選一個非空白的選項作為「你的正確答案」喔！`, "error");
+            return;
+          }
+          if (isAboutMe && d.type === "text" && !d.correctAnswer) {
+            UI.toast(`第 ${i + 1} 題請填寫「你的標準答案」喔！`, "error");
+            document.getElementById(`q-text-ans-${i}`)?.focus();
             return;
           }
         }
@@ -2373,6 +2661,7 @@
 
         const preset = getPreset(room);
         const isBigscreenHost = State.role === "host";
+        const isAboutMe = room.meta?.questionMode === "about_me";
         const isChoice = q.type === "choice" && Array.isArray(q.options) && q.options.length >= 2;
         const viewKey = `ANSWERING_${idx}_${State.role}`;
         const p1 = room.players?.p1 || {};
@@ -2380,6 +2669,9 @@
         const ans = room.answers?.[q.id] || {};
         const myAns = State.role !== "host" ? ans[State.role] : null;
         const authorName = q.author === "p1" ? p1.name : p2.name;
+        const responder = q.responder || (q.author === "p1" ? "p2" : "p1");
+        const responderName = responder === "p1" ? p1.name : p2.name;
+        const isMyOwnAboutMeQ = isAboutMe && State.role === q.author;
 
         if (State.renderedViewKey !== viewKey) {
           State.renderedViewKey = viewKey;
@@ -2393,8 +2685,12 @@
               <div class="w-full max-w-4xl mx-auto text-center animate-pop">
                 <div class="flex flex-wrap items-center justify-center gap-2.5 mb-5">
                   <span class="px-4 py-1.5 rounded-full bg-rosecoral text-white font-black text-base shadow">第 ${idx + 1} / ${questions.length} 題</span>
-                  <span class="px-4 py-1.5 rounded-full bg-blush text-rosecoral font-bold text-sm">${isChoice ? "☑️ 默契選擇題" : "✍️ 自由問答題"}</span>
-                  <span class="px-4 py-1.5 rounded-full bg-white border border-champagne/40 text-warmdark/80 font-bold text-sm">出題者：${escapeHtml(authorName)}</span>
+                  <span class="px-4 py-1.5 rounded-full bg-blush text-rosecoral font-bold text-sm">
+                    ${isAboutMe ? "🧠 了解度 PK" : (isChoice ? "☑️ 默契選擇題" : "✍️ 自由問答題")}
+                  </span>
+                  <span class="px-4 py-1.5 rounded-full bg-white border border-champagne/40 text-warmdark/80 font-bold text-sm">
+                    ${isAboutMe ? `關於 ${escapeHtml(authorName)} 的問題 → 請 ${escapeHtml(responderName)} 作答！` : `出題者：${escapeHtml(authorName)}`}
+                  </span>
                 </div>
 
                 <!-- Big Question Card -->
@@ -2444,15 +2740,28 @@
                 </div>
 
                 <div class="party-card rounded-3xl p-6 mb-4 text-center">
-                  <div class="text-[11px] font-bold text-champagne mb-1.5">出題者：${escapeHtml(authorName)}</div>
+                  <div class="text-[11px] font-bold text-champagne mb-1.5">
+                    ${isAboutMe ? `🧠 關於 ${escapeHtml(authorName)} 的問題（由 ${escapeHtml(responderName)} 作答）` : `出題者：${escapeHtml(authorName)}`}
+                  </div>
                   <h2 class="text-xl sm:text-2xl font-black text-warmdark leading-relaxed">${escapeHtml(q.text)}</h2>
                 </div>
 
                 <div id="mobile-ans-status" class="flex justify-center gap-2.5 mb-4 text-xs"></div>
 
                 <div id="answer-input-area" class="party-card rounded-3xl p-5">
-                  ${isChoice ? `
-                    <p class="text-xs font-bold text-warmdark/70 mb-3">選出最符合你心意的選項，看看你們有沒有默契！</p>
+                  ${isMyOwnAboutMeQ ? `
+                    <div class="text-center py-4">
+                      <div class="text-4xl mb-2">🤫</div>
+                      <div class="font-black text-rosecoral text-lg mb-1">這是你出的「關於我」題目！</div>
+                      <p class="text-xs text-warmdark/65 mb-3">等待 <b>${escapeHtml(responderName)}</b> 猜出你的答案，別不小心劇透囉～</p>
+                      <div class="text-xs text-warmdark/70 bg-emerald-50 border border-emerald-200 rounded-xl p-3 inline-block max-w-full">
+                        你的標準答案：<b class="text-emerald-700">${escapeHtml(q.correctAnswer || "—")}</b>
+                      </div>
+                    </div>
+                  ` : isChoice ? `
+                    <p class="text-xs font-bold text-warmdark/70 mb-3">
+                      ${isAboutMe ? `猜猜看 ${escapeHtml(authorName)} 的正確答案是哪一個？` : "選出最符合你心意的選項，看看你們有沒有默契！"}
+                    </p>
                     <div id="choice-options-grid" class="space-y-2.5 mb-4">
                       ${q.options.map((opt, oi) => `
                         <button type="button" data-opt-index="${oi}" onclick="App.selectChoiceOption(${oi})"
@@ -2467,7 +2776,9 @@
                       ✅ 鎖定這個選項
                     </button>
                   ` : `
-                    <label class="block text-xs font-bold text-warmdark/70 mb-2">寫下你的答案（送出後即鎖定）：</label>
+                    <label class="block text-xs font-bold text-warmdark/70 mb-2">
+                      ${isAboutMe ? `寫下你猜測 ${escapeHtml(authorName)} 的答案（送出後即鎖定）：` : "寫下你的答案（送出後即鎖定）："}
+                    </label>
                     <textarea id="my-answer-input" rows="3" placeholder="快輸入你的第一直覺答案…"
                       class="w-full px-4 py-3 rounded-2xl border border-champagne/40 bg-white text-base focus:outline-none focus:border-rosecoral resize-none mb-4"></textarea>
                     <button id="btn-submit-answer" onclick="App.submitAnswer(false)"
@@ -2485,6 +2796,10 @@
 
         const p1Done = Boolean(ans.p1?.submitted);
         const p2Done = Boolean(ans.p2?.submitted);
+        const p1StatusText = isAboutMe && q.author === "p1" ? "出題者（免作答）🤫" : (p1Done ? "已鎖定 ✅" : "思考中… 💭");
+        const p2StatusText = isAboutMe && q.author === "p2" ? "出題者（免作答）🤫" : (p2Done ? "已鎖定 ✅" : "思考中… 💭");
+        const p1StatusDone = (isAboutMe && q.author === "p1") || p1Done;
+        const p2StatusDone = (isAboutMe && q.author === "p2") || p2Done;
 
         if (isBigscreenHost) {
           const s1 = document.getElementById("ans-status-p1");
@@ -2493,29 +2808,29 @@
             s1.innerHTML = `
               <div class="text-3xl mb-1">${preset.p1Emoji}</div>
               <div class="font-bold text-lg text-warmdark">${escapeHtml(p1.name)}</div>
-              <div class="mt-1.5 text-sm font-bold ${p1Done ? 'text-emerald-600' : 'text-amber-600'}">${p1Done ? '已鎖定 ✅' : '思考中… 💭'}</div>
+              <div class="mt-1.5 text-sm font-bold ${p1StatusDone ? 'text-emerald-600' : 'text-amber-600'}">${p1StatusText}</div>
             `;
           }
           if (s2) {
             s2.innerHTML = `
               <div class="text-3xl mb-1">${preset.p2Emoji}</div>
               <div class="font-bold text-lg text-warmdark">${escapeHtml(p2.name)}</div>
-              <div class="mt-1.5 text-sm font-bold ${p2Done ? 'text-emerald-600' : 'text-amber-600'}">${p2Done ? '已鎖定 ✅' : '思考中… 💭'}</div>
+              <div class="mt-1.5 text-sm font-bold ${p2StatusDone ? 'text-emerald-600' : 'text-amber-600'}">${p2StatusText}</div>
             `;
           }
         } else {
           const ms = document.getElementById("mobile-ans-status");
           if (ms) {
             ms.innerHTML = `
-              <span class="px-3 py-1 rounded-full ${p1Done ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-champagne/30 text-warmdark/70'} font-bold">
-                ${preset.p1Emoji} ${escapeHtml(p1.name)}：${p1Done ? '已鎖定 ✅' : '思考中…'}
+              <span class="px-3 py-1 rounded-full ${p1StatusDone ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-champagne/30 text-warmdark/70'} font-bold">
+                ${preset.p1Emoji} ${escapeHtml(p1.name)}：${p1StatusText}
               </span>
-              <span class="px-3 py-1 rounded-full ${p2Done ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-champagne/30 text-warmdark/70'} font-bold">
-                ${preset.p2Emoji} ${escapeHtml(p2.name)}：${p2Done ? '已鎖定 ✅' : '思考中…'}
+              <span class="px-3 py-1 rounded-full ${p2StatusDone ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-champagne/30 text-warmdark/70'} font-bold">
+                ${preset.p2Emoji} ${escapeHtml(p2.name)}：${p2StatusText}
               </span>
             `;
           }
-          if (myAns?.submitted) {
+          if (!isMyOwnAboutMeQ && myAns?.submitted) {
             const area = document.getElementById("answer-input-area");
             if (area && !area.dataset.locked) {
               area.dataset.locked = "1";
@@ -2579,7 +2894,10 @@
             clearInterval(State.timerInterval);
             if (!State.timeoutSubmitLock) {
               State.timeoutSubmitLock = true;
-              if (State.role !== "host") {
+              const isAboutMe = State.room?.meta?.questionMode === "about_me";
+              const qCur = State.room?.questions?.[idx];
+              const responder = qCur?.responder || (qCur?.author === "p1" ? "p2" : "p1");
+              if (State.role !== "host" && (!isAboutMe || State.role === responder)) {
                 const existing = State.room?.answers?.[qId]?.[State.role];
                 if (!existing?.submitted) this.submitAnswer(true);
               }
@@ -2588,8 +2906,14 @@
                   const latest = State.room;
                   if (latest?.meta?.status === "ANSWERING" && latest?.meta?.currentQuestionIndex === idx) {
                     const curAns = latest.answers?.[qId] || {};
-                    if (!curAns.p1?.submitted) await DB.updatePath(State.roomId, `answers/${qId}/p1`, { text: "（來不及作答💦）", submitted: true });
-                    if (!curAns.p2?.submitted) await DB.updatePath(State.roomId, `answers/${qId}/p2`, { text: "（來不及作答💦）", submitted: true });
+                    if (isAboutMe) {
+                      if (!curAns[responder]?.submitted) {
+                        await DB.updatePath(State.roomId, `answers/${qId}/${responder}`, { text: "（來不及作答💦）", submitted: true });
+                      }
+                    } else {
+                      if (!curAns.p1?.submitted) await DB.updatePath(State.roomId, `answers/${qId}/p1`, { text: "（來不及作答💦）", submitted: true });
+                      if (!curAns.p2?.submitted) await DB.updatePath(State.roomId, `answers/${qId}/p2`, { text: "（來不及作答💦）", submitted: true });
+                    }
                     await this.advanceFromAnswering(idx, totalQuestions);
                   }
                 }, 900);
@@ -2633,7 +2957,7 @@
       },
 
       /* -------------------------------------------------------------------
-       * 階段 4：逐題揭曉與判定（REVEAL，選擇題自動偵測是否完全一致）
+       * 階段 4：逐題揭曉與判定（REVEAL：選擇題翻牌即直接顯示是否正確）
        * ------------------------------------------------------------------- */
       renderReveal(room) {
         clearInterval(State.timerInterval);
@@ -2643,6 +2967,7 @@
         if (!q) return;
 
         const preset = getPreset(room);
+        const isAboutMe = room.meta?.questionMode === "about_me";
         const step = room.meta?.revealStep || "HIDDEN";
         const viewKey = `REVEAL_${idx}_${step}_${State.isHost}`;
         const p1 = room.players?.p1 || {};
@@ -2650,14 +2975,22 @@
         const ans = room.answers?.[q.id] || {};
         const judgment = room.judgments?.[q.id];
         const score = computeScore(room);
+        const pk = isAboutMe ? computeAboutMeScores(room) : null;
         const authorName = q.author === "p1" ? p1.name : p2.name;
+        const authorEmoji = q.author === "p1" ? preset.p1Emoji : preset.p2Emoji;
+        const responder = q.responder || (q.author === "p1" ? "p2" : "p1");
+        const responderName = responder === "p1" ? p1.name : p2.name;
+        const responderEmoji = responder === "p1" ? preset.p1Emoji : preset.p2Emoji;
         const isChoice = q.type === "choice";
-        const exactChoiceMatch =
-          isChoice &&
-          ans.p1?.text &&
-          ans.p2?.text &&
-          ans.p1.text === ans.p2.text &&
-          ans.p1.text !== "（來不及作答💦）";
+        const exactChoiceMatch = isAboutMe
+          ? Boolean(isChoice && q.correctAnswer && ans[responder]?.text === q.correctAnswer)
+          : Boolean(
+              isChoice &&
+              ans.p1?.text &&
+              ans.p2?.text &&
+              ans.p1.text === ans.p2.text &&
+              ans.p1.text !== "（來不及作答💦）"
+            );
 
         if (State.renderedViewKey !== viewKey) {
           const prevKey = State.renderedViewKey;
@@ -2665,10 +2998,11 @@
 
           if (prevKey.startsWith(`REVEAL_${idx}_HIDDEN`) && step === "SHOWN") {
             SFX.flip();
-            if (exactChoiceMatch) {
-              confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 }, colors: ["#E85D75", "#D4A373", "#FF9EAA"] });
-            }
-          } else if (prevKey.startsWith(`REVEAL_${idx}_SHOWN`) && step === "JUDGED") {
+          } else if (
+            (prevKey.startsWith(`REVEAL_${idx}_SHOWN`) || prevKey.startsWith(`REVEAL_${idx}_HIDDEN`)) &&
+            step === "JUDGED"
+          ) {
+            if (prevKey.startsWith(`REVEAL_${idx}_HIDDEN`)) SFX.flip();
             if (judgment === true) {
               SFX.match();
               confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 }, colors: ["#E85D75", "#D4A373", "#FF9EAA", "#FFFFFF"] });
@@ -2680,16 +3014,66 @@
           const isFlipped = step === "SHOWN" || step === "JUDGED";
           const isLast = idx + 1 >= questions.length;
 
+          const cards = isAboutMe
+            ? [
+                {
+                  emoji: authorEmoji,
+                  frontTitle: `${authorName} 的標準答案`,
+                  backLabel: `${authorEmoji} ${authorName} 的標準答案`,
+                  text: q.correctAnswer || "（未設定）",
+                  highlight: isFlipped ? "border-emerald-400 bg-emerald-50/35" : ""
+                },
+                {
+                  emoji: responderEmoji,
+                  frontTitle: `${responderName} 的回答`,
+                  backLabel: `${responderEmoji} ${responderName} ${isChoice ? "選擇了" : "回答"}`,
+                  text: ans[responder]?.text || "（未作答）",
+                  highlight: isFlipped && step === "JUDGED"
+                    ? (judgment ? "border-emerald-400 bg-emerald-50/40" : "border-rose-300 bg-rose-50/40")
+                    : ""
+                }
+              ]
+            : [
+                {
+                  emoji: preset.p1Emoji,
+                  frontTitle: `${p1.name} 的答案`,
+                  backLabel: `${preset.p1Emoji} ${p1.name} ${isChoice ? "選擇了" : "回答"}`,
+                  text: ans.p1?.text || "（未作答）",
+                  highlight: isFlipped && step === "JUDGED" && isChoice
+                    ? (judgment ? "border-emerald-400 bg-emerald-50/40" : "border-rose-300 bg-rose-50/40")
+                    : ""
+                },
+                {
+                  emoji: preset.p2Emoji,
+                  frontTitle: `${p2.name} 的答案`,
+                  backLabel: `${preset.p2Emoji} ${p2.name} ${isChoice ? "選擇了" : "回答"}`,
+                  text: ans.p2?.text || "（未作答）",
+                  highlight: isFlipped && step === "JUDGED" && isChoice
+                    ? (judgment ? "border-emerald-400 bg-emerald-50/40" : "border-rose-300 bg-rose-50/40")
+                    : ""
+                }
+              ];
+
           const app = document.getElementById("app");
           app.innerHTML = `
             <div class="w-full max-w-4xl mx-auto text-center">
               <div class="flex flex-wrap items-center justify-center gap-2.5 mb-4">
                 <span class="px-3.5 py-1 rounded-full bg-warmdark text-white font-bold text-xs sm:text-sm">第 ${idx + 1} / ${questions.length} 題揭曉</span>
-                <span class="px-3.5 py-1 rounded-full bg-blush text-rosecoral font-bold text-xs sm:text-sm">${isChoice ? "☑️ 默契選擇題" : "✍️ 自由問答題"}</span>
-                <span class="px-3.5 py-1 rounded-full bg-white border border-champagne/40 text-warmdark/80 font-bold text-xs sm:text-sm">出題者：${escapeHtml(authorName)}</span>
-                <span class="px-3.5 py-1 rounded-full bg-rosecoral/15 text-rosecoral font-black text-xs sm:text-sm ${step === 'JUDGED' && judgment ? 'animate-pop' : ''}">
-                  ❤️ 目前默契：${score} 分
+                <span class="px-3.5 py-1 rounded-full bg-blush text-rosecoral font-bold text-xs sm:text-sm">
+                  ${isAboutMe ? "🧠 了解度 PK" : (isChoice ? "☑️ 默契選擇題" : "✍️ 自由問答題")}
                 </span>
+                <span class="px-3.5 py-1 rounded-full bg-white border border-champagne/40 text-warmdark/80 font-bold text-xs sm:text-sm">
+                  ${isAboutMe ? `關於 ${escapeHtml(authorName)}・${escapeHtml(responderName)} 作答` : `出題者：${escapeHtml(authorName)}`}
+                </span>
+                ${isAboutMe ? `
+                  <span class="px-3.5 py-1 rounded-full bg-rosecoral/15 text-rosecoral font-black text-xs sm:text-sm ${step === 'JUDGED' && judgment ? 'animate-pop' : ''}">
+                    🏆 ${escapeHtml(p1.name)} ${pk.p1Correct}/${pk.p1Total}  VS  ${escapeHtml(p2.name)} ${pk.p2Correct}/${pk.p2Total}
+                  </span>
+                ` : `
+                  <span class="px-3.5 py-1 rounded-full bg-rosecoral/15 text-rosecoral font-black text-xs sm:text-sm ${step === 'JUDGED' && judgment ? 'animate-pop' : ''}">
+                    ❤️ 目前默契：${score} 分
+                  </span>
+                `}
               </div>
 
               <div class="party-card rounded-3xl p-6 sm:p-8 mb-6">
@@ -2698,19 +3082,16 @@
 
               <!-- 3D Flip Cards -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-6">
-                ${[
-              { emoji: preset.p1Emoji, name: p1.name, text: ans.p1?.text || "（未作答）" },
-              { emoji: preset.p2Emoji, name: p2.name, text: ans.p2?.text || "（未作答）" }
-            ].map(item => `
+                ${cards.map(item => `
                   <div class="flip-scene">
                     <div class="flip-card ${isFlipped ? 'is-flipped' : ''}">
                       <div class="flip-face flip-front">
                         <div class="text-4xl mb-2">${item.emoji}</div>
-                        <div class="text-lg font-black mb-1">${escapeHtml(item.name)} 的答案</div>
+                        <div class="text-lg font-black mb-1">${escapeHtml(item.frontTitle)}</div>
                         <div class="text-xs opacity-75 tracking-widest">✨ 準備翻牌 ✨</div>
                       </div>
-                      <div class="flip-face flip-back ${isFlipped && exactChoiceMatch ? 'border-emerald-400 bg-emerald-50/30' : ''}">
-                        <div class="text-xs font-bold text-champagne uppercase tracking-wider mb-2">${item.emoji} ${escapeHtml(item.name)} ${isChoice ? '選擇了' : '回答'}</div>
+                      <div class="flip-face flip-back ${item.highlight}">
+                        <div class="text-xs font-bold text-champagne uppercase tracking-wider mb-2">${escapeHtml(item.backLabel)}</div>
                         <div class="text-2xl sm:text-3xl font-black text-warmdark break-words max-w-full leading-snug">
                           ${escapeHtml(item.text)}
                         </div>
@@ -2720,31 +3101,27 @@
                 `).join("")}
               </div>
 
-              <!-- Choice Auto-Detection Hint -->
-              ${step === "SHOWN" && isChoice ? `
-                <div class="mb-5 animate-pop">
-                  ${exactChoiceMatch ? `
-                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 font-black text-sm">
-                      🎯 兩個人選到一模一樣的選項！超有默契！
-                    </span>
-                  ` : `
-                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 font-bold text-sm">
-                      ⚡ 兩人選擇不同喔～快互相解釋一下為什麼選這個！
-                    </span>
-                  `}
-                </div>
-              ` : ""}
-
-              <!-- Judgment Result Banner -->
+              <!-- Judgment Result Banner (Choice auto-judged immediately on flip!) -->
               ${step === "JUDGED" ? `
                 <div class="mb-6 animate-pop">
                   ${judgment ? `
-                    <div class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-rosecoral text-white font-black text-lg shadow-lg">
-                      ❤️ 默契一致！總分 +1
+                    <div class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-emerald-500 text-white font-black text-lg shadow-lg">
+                      ${isAboutMe
+                        ? `✅ 正確！${escapeHtml(responderName)} 答對了（+1 分）`
+                        : (isChoice ? "✅ 正確！兩人選到完全一樣的答案（+1 分）" : "❤️ 默契一致！總分 +1")}
                     </div>
                   ` : `
-                    <div class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black text-lg">
-                      😂 差太遠啦！這題 +0
+                    <div class="inline-flex flex-col items-center gap-1.5">
+                      <div class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-rose-100 border border-rose-300 text-rose-800 font-black text-lg">
+                        ${isAboutMe
+                          ? `❌ 錯誤！${escapeHtml(responderName)} 沒猜中（+0 分）`
+                          : (isChoice ? "❌ 錯誤！兩人選擇不一致（+0 分）" : "😂 差太遠啦！這題 +0")}
+                      </div>
+                      ${isAboutMe && q.correctAnswer ? `
+                        <div class="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 px-4 py-1 rounded-full border border-emerald-200">
+                          正確答案：${escapeHtml(q.correctAnswer)}
+                        </div>
+                      ` : ""}
                     </div>
                   `}
                 </div>
@@ -2755,28 +3132,28 @@
                 <div class="flex flex-wrap items-center justify-center gap-3">
                   ${step === "HIDDEN" ? `
                     <button onclick="App.revealFlip()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-rosecoral to-pink-500 text-white font-black text-lg shadow-xl hover:scale-[1.02] transition">
-                      ✨ 翻牌揭曉
+                      ✨ 翻牌揭曉${isChoice ? "（自動判定對錯）" : ""}
                     </button>
                   ` : ""}
 
                   ${step === "SHOWN" ? `
-                    <button onclick="App.judgeAnswer(true)" class="flex-1 sm:flex-none px-8 py-4 rounded-2xl bg-rosecoral text-white font-black text-lg shadow-lg hover:scale-[1.02] transition ${exactChoiceMatch ? 'ring-4 ring-rosecoral/30' : ''}">
-                      ❤️ 默契一致 (+1)
+                    <button onclick="App.judgeAnswer(true)" class="flex-1 sm:flex-none px-8 py-4 rounded-2xl bg-emerald-500 text-white font-black text-lg shadow-lg hover:scale-[1.02] transition">
+                      ${isAboutMe ? "✅ 答對了 (+1)" : "❤️ 默契一致 (+1)"}
                     </button>
                     <button onclick="App.judgeAnswer(false)" class="flex-1 sm:flex-none px-8 py-4 rounded-2xl bg-white border-2 border-champagne/60 text-warmdark font-black text-lg shadow hover:bg-blush transition">
-                      😂 差太遠了 (+0)
+                      ${isAboutMe ? "❌ 沒猜中 (+0)" : "😂 差太遠了 (+0)"}
                     </button>
                   ` : ""}
 
                   ${step === "JUDGED" ? `
                     <button onclick="App.nextRevealQuestion()" class="px-10 py-4 rounded-2xl bg-warmdark text-white font-black text-lg shadow-xl hover:bg-rosecoral transition">
-                      ${isLast ? "📊 查看最終默契報告" : "下一題 ➔"}
+                      ${isLast ? (isAboutMe ? "🏆 查看了解度 PK 結果" : "📊 查看最終默契報告") : "下一題 ➔"}
                     </button>
                   ` : ""}
                 </div>
               ` : `
                 <p class="text-xs sm:text-sm text-warmdark/55 font-medium">
-                  ${step === "HIDDEN" ? "等待主控端翻牌揭曉…" : step === "SHOWN" ? "快互相吐槽一下，等待主控端判定默契！" : "等待主控端進入下一題…"}
+                  ${step === "HIDDEN" ? "等待主控端翻牌揭曉…" : step === "SHOWN" ? "核對答案中，等待主控端判定結果！" : "等待主控端進入下一題…"}
                 </p>
               `}
             </div>
@@ -2784,7 +3161,29 @@
         }
       },
 
-      async revealFlip() { await DB.updatePath(State.roomId, "meta/revealStep", "SHOWN"); },
+      async revealFlip() {
+        const room = State.room;
+        const idx = room?.meta?.currentQuestionIndex || 0;
+        const q = room?.questions?.[idx];
+        // 選擇題有明確對錯標準：翻牌直接自動判定並顯示是否正確
+        if (q && q.type === "choice") {
+          const isAboutMe = room.meta?.questionMode === "about_me";
+          const ans = room.answers?.[q.id] || {};
+          const responder = q.responder || (q.author === "p1" ? "p2" : "p1");
+          const isCorrect = isAboutMe
+            ? Boolean(q.correctAnswer && ans[responder]?.text === q.correctAnswer)
+            : Boolean(
+                ans.p1?.text &&
+                ans.p2?.text &&
+                ans.p1.text === ans.p2.text &&
+                ans.p1.text !== "（來不及作答💦）"
+              );
+          await DB.updatePath(State.roomId, `judgments/${q.id}`, isCorrect);
+          await DB.updatePath(State.roomId, "meta/revealStep", "JUDGED");
+          return;
+        }
+        await DB.updatePath(State.roomId, "meta/revealStep", "SHOWN");
+      },
 
       async judgeAnswer(isMatch) {
         const idx = State.room?.meta?.currentQuestionIndex || 0;
@@ -2805,7 +3204,7 @@
       },
 
       /* -------------------------------------------------------------------
-       * 階段 5：默契總結（SUMMARY）
+       * 階段 5：默契總結／了解度 PK 總結（SUMMARY）
        * ------------------------------------------------------------------- */
       renderSummary(room) {
         const viewKey = `SUMMARY_${State.isHost}`;
@@ -2813,12 +3212,29 @@
         State.renderedViewKey = viewKey;
 
         const preset = getPreset(room);
+        const isAboutMe = room.meta?.questionMode === "about_me";
         const score = computeScore(room);
         const total = room.questions?.length || 10;
         const tier = getScoreTier(score);
         const p1 = room.players?.p1 || {};
         const p2 = room.players?.p2 || {};
         const questions = room.questions || [];
+        const pk = isAboutMe ? computeAboutMeScores(room) : null;
+
+        let pkHeadline = "";
+        let pkDesc = "";
+        if (isAboutMe) {
+          if (pk.p1Correct > pk.p2Correct) {
+            pkHeadline = `🏆 ${p1.name} 更了解 ${p2.name}！`;
+            pkDesc = `${p1.name} 答對 ${pk.p1Correct}/${pk.p1Total} 題勝出！${p2.name} 今晚要記得兌現小約定喔 😏`;
+          } else if (pk.p2Correct > pk.p1Correct) {
+            pkHeadline = `🏆 ${p2.name} 更了解 ${p1.name}！`;
+            pkDesc = `${p2.name} 答對 ${pk.p2Correct}/${pk.p2Total} 題勝出！${p1.name} 今晚要記得兌現小約定喔 😏`;
+          } else {
+            pkHeadline = "🤝 平手！你們對彼此一樣了解！";
+            pkDesc = `雙方都答對 ${pk.p1Correct}/${pk.p1Total} 題，根本是雙向奔赴的最佳拍檔 ✨`;
+          }
+        }
 
         confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 }, colors: ["#E85D75", "#D4A373", "#FFD6E0"] });
 
@@ -2826,15 +3242,31 @@
         app.innerHTML = `
           <div class="w-full max-w-3xl mx-auto text-center animate-pop">
             <div class="party-card rounded-[2rem] p-7 sm:p-10 mb-6">
-              <div class="inline-block px-4 py-1 rounded-full bg-blush text-rosecoral font-bold text-sm mb-3">${tier.badge}・${preset.label}</div>
-              <div class="text-6xl sm:text-7xl font-black text-rosecoral mb-2">${score} <span class="text-2xl text-warmdark/40">/ ${total}</span></div>
-              <h1 class="text-3xl sm:text-4xl font-black ${tier.color} mb-3">${tier.title}</h1>
-              <p class="text-sm sm:text-lg text-warmdark/75 max-w-xl mx-auto leading-relaxed mb-6">${tier.desc}</p>
+              ${isAboutMe ? `
+                <div class="inline-block px-4 py-1 rounded-full bg-blush text-rosecoral font-bold text-sm mb-4">🧠 了解度 PK 最終結果</div>
+                <div class="grid grid-cols-2 gap-3 sm:gap-5 max-w-lg mx-auto mb-5">
+                  <div class="p-4 sm:p-5 rounded-2xl border-2 ${pk.p1Correct >= pk.p2Correct ? 'border-rosecoral bg-blush/50 shadow-md' : 'border-champagne/30 bg-white'}">
+                    <div class="text-xs font-bold text-warmdark/65 mb-1">${preset.p1Emoji} ${escapeHtml(p1.name)} 了解 ${escapeHtml(p2.name)}</div>
+                    <div class="text-4xl sm:text-5xl font-black text-rosecoral">${pk.p1Correct} <span class="text-lg text-warmdark/40">/ ${pk.p1Total}</span></div>
+                  </div>
+                  <div class="p-4 sm:p-5 rounded-2xl border-2 ${pk.p2Correct >= pk.p1Correct ? 'border-rosecoral bg-blush/50 shadow-md' : 'border-champagne/30 bg-white'}">
+                    <div class="text-xs font-bold text-warmdark/65 mb-1">${preset.p2Emoji} ${escapeHtml(p2.name)} 了解 ${escapeHtml(p1.name)}</div>
+                    <div class="text-4xl sm:text-5xl font-black text-rosecoral">${pk.p2Correct} <span class="text-lg text-warmdark/40">/ ${pk.p2Total}</span></div>
+                  </div>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-black text-rosecoral mb-2">${escapeHtml(pkHeadline)}</h1>
+                <p class="text-sm sm:text-base text-warmdark/75 max-w-xl mx-auto leading-relaxed mb-6">${escapeHtml(pkDesc)}</p>
+              ` : `
+                <div class="inline-block px-4 py-1 rounded-full bg-blush text-rosecoral font-bold text-sm mb-3">${tier.badge}</div>
+                <div class="text-6xl sm:text-7xl font-black text-rosecoral mb-2">${score} <span class="text-2xl text-warmdark/40">/ ${total}</span></div>
+                <h1 class="text-3xl sm:text-4xl font-black ${tier.color} mb-3">${tier.title}</h1>
+                <p class="text-sm sm:text-lg text-warmdark/75 max-w-xl mx-auto leading-relaxed mb-6">${tier.desc}</p>
+              `}
 
               <div class="bg-gradient-to-r from-blush to-amber-50 border border-champagne/40 rounded-2xl p-5 max-w-lg mx-auto mb-6">
                 <div class="text-xs font-bold text-champagne uppercase tracking-widest mb-1">💌 今晚專屬小約定／懲罰</div>
                 <div class="text-lg sm:text-xl font-black text-warmdark">${escapeHtml(room.meta?.punishment || preset.punishment)}</div>
-                ${score <= 2 ? `<div class="text-xs text-rosecoral font-bold mt-1">⚡ 平行宇宙成就觸發：小懲罰直接加倍！</div>` : ""}
+                ${!isAboutMe && score <= 2 ? `<div class="text-xs text-rosecoral font-bold mt-1">⚡ 平行宇宙成就觸發：小懲罰直接加倍！</div>` : ""}
               </div>
 
               ${State.isHost ? `
@@ -2848,13 +3280,16 @@
 
             <details class="party-card rounded-3xl p-5 text-left">
               <summary class="cursor-pointer font-bold text-warmdark flex items-center justify-between list-none">
-                <span>📋 點此回顧 10 題默契對照清單</span>
+                <span>📋 點此回顧 10 題完整對照清單</span>
                 <span class="text-xs text-rosecoral">展開 / 收合 ▼</span>
               </summary>
               <div class="mt-4 space-y-3">
                 ${questions.map((q, i) => {
           const ans = room.answers?.[q.id] || {};
           const ok = Boolean(room.judgments?.[q.id]);
+          const authorName = q.author === "p1" ? p1.name : p2.name;
+          const responder = q.responder || (q.author === "p1" ? "p2" : "p1");
+          const responderName = responder === "p1" ? p1.name : p2.name;
           return `
                     <div class="p-3.5 rounded-2xl bg-cream border border-champagne/25">
                       <div class="flex items-start justify-between gap-2 mb-2">
@@ -2862,20 +3297,33 @@
                           <span class="text-xs text-rosecoral mr-1">${q.type === 'choice' ? '[選擇]' : '[問答]'}</span>
                           Q${i + 1}. ${escapeHtml(q.text)}
                         </div>
-                        <span class="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full ${ok ? 'bg-rosecoral/15 text-rosecoral' : 'bg-gray-200 text-gray-600'}">
-                          ${ok ? '❤️ 一致' : '😂 差一點'}
+                        <span class="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                          ${ok ? '✅ 答對' : '❌ 答錯'}
                         </span>
                       </div>
-                      <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="bg-white rounded-xl p-2.5 border border-champagne/20">
-                          <span class="text-warmdark/50 block mb-0.5">${preset.p1Emoji} ${escapeHtml(p1.name)}</span>
-                          <span class="font-bold text-warmdark">${escapeHtml(ans.p1?.text || "—")}</span>
+                      ${isAboutMe ? `
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                          <div class="bg-emerald-50/60 rounded-xl p-2.5 border border-emerald-200/70">
+                            <span class="text-emerald-700 block mb-0.5">${escapeHtml(authorName)} 的標準答案</span>
+                            <span class="font-bold text-warmdark">${escapeHtml(q.correctAnswer || "—")}</span>
+                          </div>
+                          <div class="bg-white rounded-xl p-2.5 border border-champagne/20">
+                            <span class="text-warmdark/50 block mb-0.5">${escapeHtml(responderName)} 的回答</span>
+                            <span class="font-bold text-warmdark">${escapeHtml(ans[responder]?.text || "—")}</span>
+                          </div>
                         </div>
-                        <div class="bg-white rounded-xl p-2.5 border border-champagne/20">
-                          <span class="text-warmdark/50 block mb-0.5">${preset.p2Emoji} ${escapeHtml(p2.name)}</span>
-                          <span class="font-bold text-warmdark">${escapeHtml(ans.p2?.text || "—")}</span>
+                      ` : `
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                          <div class="bg-white rounded-xl p-2.5 border border-champagne/20">
+                            <span class="text-warmdark/50 block mb-0.5">${preset.p1Emoji} ${escapeHtml(p1.name)}</span>
+                            <span class="font-bold text-warmdark">${escapeHtml(ans.p1?.text || "—")}</span>
+                          </div>
+                          <div class="bg-white rounded-xl p-2.5 border border-champagne/20">
+                            <span class="text-warmdark/50 block mb-0.5">${preset.p2Emoji} ${escapeHtml(p2.name)}</span>
+                            <span class="font-bold text-warmdark">${escapeHtml(ans.p2?.text || "—")}</span>
+                          </div>
                         </div>
-                      </div>
+                      `}
                     </div>
                   `;
         }).join("")}
@@ -3129,10 +3577,12 @@
         ctx.drawImage(imgEl, (iw - sw) / 2, (ih - sh) / 2, sw, sh, frameX, frameY, frameW, frameH);
 
         const preset = getPreset(room);
+        const isAboutMe = room.meta?.questionMode === "about_me";
         const title = room.meta?.title || preset.title;
         const p1 = room.players?.p1?.name || preset.p1Name;
         const p2 = room.players?.p2?.name || preset.p2Name;
         const score = computeScore(room);
+        const pk = isAboutMe ? computeAboutMeScores(room) : null;
         const dateStr = new Date().toLocaleDateString("zh-TW");
 
         ctx.fillStyle = "#2D2424";
@@ -3142,7 +3592,13 @@
 
         ctx.fillStyle = "#E85D75";
         ctx.font = "bold 36px 'Noto Sans TC', sans-serif";
-        ctx.fillText(`${p1} ♥ ${p2}  ｜  默契指數 ${score} / 10`, 540, 1165);
+        ctx.fillText(
+          isAboutMe
+            ? `${p1} (${pk.p1Correct}/${pk.p1Total})  VS  ${p2} (${pk.p2Correct}/${pk.p2Total})`
+            : `${p1} ♥ ${p2}  ｜  默契指數 ${score} / 10`,
+          540,
+          1165
+        );
 
         ctx.fillStyle = "#9C8478";
         ctx.font = "500 28px 'Noto Sans TC', sans-serif";
