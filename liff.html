@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>雙人默契大考驗｜LINE 雙手機派對版 ♥</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFF9F5',
+            rosecoral: '#E85D75',
+            champagne: '#D4A373',
+            warmdark: '#2D2424',
+            blush: '#FCEAE8',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            serif: ['"Playfair Display"', '"Noto Sans TC"', 'serif'],
+            hand: ['"Caveat"', '"Noto Sans TC"', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Firebase Compat SDK (v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- QRCode.js & Canvas Confetti -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #FFF9F5;
+      --accent-rose: #E85D75;
+      --accent-gold: #D4A373;
+      --text-dark: #2D2424;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--text-dark);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(232, 93, 117, 0.12), transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(212, 163, 115, 0.16), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(232, 93, 117, 0.08), transparent 45%);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .party-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 163, 115, 0.28);
+      box-shadow: 0 12px 32px -12px rgba(45, 36, 36, 0.1);
+    }
+
+    /* 3D Flip Card */
+    .flip-scene {
+      perspective: 1200px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 185px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .flip-front {
+      background: linear-gradient(135deg, #F6E2D3 0%, #E8C5B0 50%, #D4A373 100%);
+      color: #5C3D2E;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.35), 0 10px 25px rgba(212, 163, 115, 0.25);
+    }
+
+    .flip-back {
+      background: #FFFFFF;
+      transform: rotateY(180deg);
+      border: 2px solid rgba(232, 93, 117, 0.25);
+      box-shadow: 0 14px 32px rgba(232, 93, 117, 0.14);
+    }
+
+    /* Polaroid Reveal & Shimmer */
+    .polaroid-frame {
+      background: #FFFFFF;
+      padding: 14px 14px 54px 14px;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(45, 36, 36, 0.22), 0 4px 12px rgba(212, 163, 115, 0.25);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.8s ease;
+    }
+
+    .polaroid-frame.revealed {
+      transform: rotate(-1.5deg) scale(1.03);
+      box-shadow: 0 28px 65px rgba(232, 93, 117, 0.28), 0 8px 20px rgba(212, 163, 115, 0.35);
+    }
+
+    .polaroid-frame.revealed::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -80%;
+      width: 60%;
+      height: 200%;
+      background: linear-gradient(115deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.12) 35%,
+          rgba(255, 255, 255, 0.65) 50%,
+          rgba(255, 255, 255, 0.12) 65%,
+          transparent 100%);
+      transform: rotate(18deg);
+      animation: shimmerSweep 1.6s ease-out 0.2s forwards;
+      pointer-events: none;
+    }
+
+    @keyframes shimmerSweep {
+      0% {
+        left: -80%;
+      }
+
+      100% {
+        left: 140%;
+      }
+    }
+
+    @keyframes urgentPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.08);
+      }
+    }
+
+    .timer-urgent {
+      animation: urgentPulse 0.65s ease-in-out infinite;
+      color: #E85D75 !important;
+    }
+
+    @keyframes popIn {
+      0% {
+        transform: scale(0.75);
+        opacity: 0;
+      }
+
+      70% {
+        transform: scale(1.06);
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .animate-pop {
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #scratch-canvas {
+      touch-action: none;
+      cursor: grab;
+      transition: opacity 0.9s ease;
+    }
+
+    #scratch-canvas:active {
+      cursor: grabbing;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 163, 115, 0.45);
+      border-radius: 999px;
+    }
+
+    #yt-player-host {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 2px;
+      height: 2px;
+      opacity: 0.01;
+      pointer-events: none;
+      z-index: -1;
+    }
+  </style>
+</head>
+
+<body class="font-sans antialiased selection:bg-rosecoral/20 selection:text-warmdark">
+
+  <!-- Hidden YouTube Player -->
+  <div id="yt-player-host">
+    <div id="yt-player"></div>
+  </div>
+
+  <!-- Floating Music & Status Bar -->
+  <div id="top-bar"
+    class="hidden fixed top-3 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
+    <div
+      class="pointer-events-auto flex items-center gap-2 bg-white/90 backdrop-blur-md border border-champagne/30 rounded-full px-3.5 py-1.5 shadow-sm text-xs sm:text-sm">
+      <span id="top-room-badge" class="font-bold tracking-widest text-rosecoral">------</span>
+      <span class="text-champagne/60">|</span>
+      <span id="top-role-badge" class="font-medium text-warmdark/80">角色</span>
+      <span id="top-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500" title="連線中"></span>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-1.5">
+      <div id="music-bar"
+        class="hidden flex items-center gap-1.5 bg-white/90 backdrop-blur-md border border-champagne/30 rounded-full px-3 py-1.5 shadow-sm">
+        <button id="btn-yt-toggle" onclick="MusicEngine.toggle()"
+          class="w-7 h-7 rounded-full bg-rosecoral/10 text-rosecoral hover:bg-rosecoral hover:text-white flex items-center justify-center transition text-xs"
+          title="播放/暫停音樂">
+          ▶
+        </button>
+        <input id="yt-volume" type="range" min="0" max="100" value="40" oninput="MusicEngine.setVolume(this.value)"
+          class="hidden sm:block w-16 accent-rosecoral cursor-pointer" title="背景音樂音量" />
+        <button onclick="UI.openMusicModal()"
+          class="text-xs px-2 py-1 rounded-full hover:bg-blush text-warmdark/75 transition" title="更換 YouTube 音樂">
+          🎵 換歌
+        </button>
+      </div>
+
+      <button id="btn-sfx-toggle" onclick="SFX.toggleMute()"
+        class="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md border border-champagne/30 shadow-sm flex items-center justify-center text-sm hover:bg-blush transition"
+        title="音效開關">
+        🔊
+      </button>
+
+      <button onclick="App.confirmLeaveRoom()"
+        class="h-9 px-3 rounded-full bg-white/90 backdrop-blur-md border border-champagne/30 shadow-sm text-xs font-medium text-warmdark/70 hover:text-rosecoral hover:bg-blush transition">
+        離開
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none w-[90%] max-w-md">
+  </div>
+
+  <!-- Transition Overlay -->
+  <div id="transition-overlay"
+    class="hidden fixed inset-0 z-50 bg-cream/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+    <div class="text-6xl mb-4 animate-bounce">🎉</div>
+    <h2 id="transition-title" class="text-3xl sm:text-5xl font-black text-rosecoral mb-3">10 題作答完畢！</h2>
+    <p id="transition-sub" class="text-lg sm:text-2xl text-warmdark/80 font-medium">準備揭曉你們的真實默契…</p>
+  </div>
+
+  <!-- Main App Container -->
+  <main id="app" class="relative z-10 max-w-5xl mx-auto px-4 pt-16 pb-12 min-h-[100dvh] flex flex-col justify-center">
+  </main>
+
+  <!-- Question Bank Drawer Modal (Tabs: 默契選擇題 / 自由問答題) -->
+  <div id="qbank-modal"
+    class="hidden fixed inset-0 z-50 bg-warmdark/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="bg-cream w-full sm:max-w-2xl max-h-[85dvh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-champagne/30 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-white border-b border-champagne/20">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-lg font-bold text-warmdark">💡 內建靈感題庫</h3>
+            <p class="text-xs text-warmdark/60">點擊任一題即可帶入目前欄位，帶入後題目與選項皆可自由修改</p>
+          </div>
+          <button onclick="UI.closeQBankModal()"
+            class="w-9 h-9 rounded-full bg-blush text-rosecoral font-bold hover:bg-rosecoral hover:text-white transition">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="qbank-tab-choice" onclick="UI.switchQBankTab('choice')"
+            class="py-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            ☑️ 默契選擇題（20 題）
+          </button>
+          <button id="qbank-tab-text" onclick="UI.switchQBankTab('text')"
+            class="py-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            ✍️ 自由問答題（25 題）
+          </button>
+        </div>
+      </div>
+      <div id="qbank-list" class="p-4 overflow-y-auto space-y-5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Change Music Modal -->
+  <div id="music-modal"
+    class="hidden fixed inset-0 z-50 bg-warmdark/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border border-champagne/30">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-warmdark">🎵 更換背景音樂</h3>
+        <button onclick="UI.closeMusicModal()" class="w-8 h-8 rounded-full bg-blush text-rosecoral font-bold">✕</button>
+      </div>
+      <p class="text-xs text-warmdark/65 mb-3">貼上任意 YouTube 影片、Shorts 或 YouTube Music 連結：</p>
+      <input id="modal-yt-input" type="text" placeholder="https://youtu.be/..."
+        class="w-full px-4 py-3 rounded-xl border border-champagne/40 focus:outline-none focus:border-rosecoral text-sm mb-3" />
+      <div class="flex flex-wrap gap-1.5 mb-4">
+        <button onclick="UI.fillPresetMusic('modal-yt-input', 0)"
+          class="text-xs px-2.5 py-1.5 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🎹
+          浪漫鋼琴輕音樂</button>
+        <button onclick="UI.fillPresetMusic('modal-yt-input', 1)"
+          class="text-xs px-2.5 py-1.5 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">☕
+          咖啡廳爵士微醺</button>
+        <button onclick="UI.fillPresetMusic('modal-yt-input', 2)"
+          class="text-xs px-2.5 py-1.5 rounded-full bg-blush text-rosecoral hover:bg-rosecoral hover:text-white transition">🌙
+          輕快派對微醺</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="UI.applyMusicModal()"
+          class="flex-1 py-3 rounded-xl bg-rosecoral text-white font-bold shadow hover:opacity-95 transition">套用並播放</button>
+        <button onclick="UI.closeMusicModal()"
+          class="px-4 py-3 rounded-xl bg-gray-100 text-warmdark/70 font-medium">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Setup Guide Modal -->
+  <div id="setup-modal"
+    class="hidden fixed inset-0 z-50 bg-warmdark/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      class="bg-white w-full max-w-lg max-h-[85dvh] rounded-3xl p-6 shadow-2xl border border-champagne/30 overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-warmdark">🔥 Firebase 即時同步設定教學</h3>
+        <button onclick="document.getElementById('setup-modal').classList.add('hidden')"
+          class="w-8 h-8 rounded-full bg-blush text-rosecoral font-bold">✕</button>
+      </div>
+      <ol class="list-decimal list-inside space-y-2.5 text-sm text-warmdark/85 leading-relaxed">
+        <li>前往 <a href="https://console.firebase.google.com/" target="_blank"
+            class="text-rosecoral underline font-medium">Firebase Console</a> 建立一個新專案（免費 Spark 方案即可）。</li>
+        <li>左側選單點選 <b>Build → Realtime Database</b>，點擊 <b>Create Database</b>（建議選新加坡 <code>asia-southeast1</code>）。</li>
+        <li>在 <b>Rules</b> 分頁貼上專案內的 <code>database.rules.json</code> 規則並發布。</li>
+        <li>點擊左上角齒輪 <b>Project Settings → General</b>，新增 Web App（<code>&lt;/&gt;</code>），複製 <code>firebaseConfig</code>。
+        </li>
+        <li>將設定存入本機 <code>firebase-config.js</code>（已列入 <code>.gitignore</code>，不會上傳至 GitHub），或於 Vercel 設定 <code>FIREBASE_*</code> 環境變數，即可跨手機／平板即時連線！</li>
+      </ol>
+      <div class="mt-4 p-3 rounded-xl bg-blush/70 text-xs text-warmdark/80">
+        💡 <b>還沒設 Firebase 也能玩！</b>目前為「本機體驗模式」，可在同一台裝置開 2～3 個分頁完整試玩所有關卡與刮刮樂。
+      </div>
+      <button onclick="document.getElementById('setup-modal').classList.add('hidden')"
+        class="mt-5 w-full py-3 rounded-xl bg-rosecoral text-white font-bold">我知道了</button>
+    </div>
+  </div>
+
+  <!-- Polaroid Save / Preview Modal (Mobile & LINE LIFF friendly) -->
+  <div id="polaroid-save-modal"
+    class="hidden fixed inset-0 z-50 bg-warmdark/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      class="bg-white w-full max-w-md max-h-[90dvh] rounded-3xl p-5 shadow-2xl border border-champagne/30 overflow-y-auto text-center">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-black text-warmdark">📸 紀念拍立得已生成</h3>
+        <button onclick="document.getElementById('polaroid-save-modal').classList.add('hidden')"
+          class="w-8 h-8 rounded-full bg-blush text-rosecoral font-bold">✕</button>
+      </div>
+      <p class="text-xs text-warmdark/70 mb-3">手機／LINE 瀏覽器請直接<b>長按下方圖片</b>選擇「儲存圖片」即可存進相簿 ✨</p>
+      <img id="polaroid-preview-img" src="" alt="紀念拍立得"
+        class="w-full rounded-2xl border border-champagne/30 shadow-md mb-4 select-auto" />
+      <div class="flex flex-wrap gap-2">
+        <button id="btn-polaroid-share" onclick="App.sharePolaroidFile()"
+          class="hidden flex-1 py-3 rounded-xl bg-gradient-to-r from-rosecoral to-pink-500 text-white font-bold text-sm shadow">
+          📤 儲存／分享圖片
+        </button>
+        <a id="btn-polaroid-dl" href="#" download="默契派對拍立得.png"
+          class="flex-1 py-3 rounded-xl bg-warmdark text-white font-bold text-sm text-center">
+          ⬇️ 直接下載檔案
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- LINE LIFF SDK v2 -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>window.__APP_ENTRY__ = "liff";</script>
+
+  <!-- Optional local Firebase config (gitignored, not pushed to GitHub) -->
+  <script src="./firebase-config.js" onerror="void 0"></script>
+
+  <script src="./app.js"></script>
+</body>
+
+</html>

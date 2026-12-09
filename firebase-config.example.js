@@ -10,3 +10,7 @@ window.__FIREBASE_CONFIG__ = {
   appId: "1:000000000000:web:0000000000000000",
   measurementId: "G-XXXXXXXXXX"
 };
+
+// 選填：若要在本機測試 LINE LIFF 雙手機版（liff.html），可填入你的 LIFF ID
+// 正式部署請直接於 Vercel 設定 LIFF_ID 環境變數，勿將真實值提交至 GitHub
+window.__LIFF_ID__ = "";

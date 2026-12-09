@@ -35,3 +35,22 @@
      - `FIREBASE_MESSAGING_SENDER_ID`
      - `FIREBASE_APP_ID`
      - `FIREBASE_MEASUREMENT_ID`
+     - `LIFF_ID`（選填，啟用 LINE LIFF 雙手機專屬版 `liff.html` 時設定）
+
+---
+
+## LINE LIFF 雙手機專屬版設定（與大屏網頁版平行運作）
+
+本專案提供兩個平行入口，共用同一套遊戲引擎（`app.js`）與 Firebase 即時資料庫：
+- **網頁大屏／雙模式入口**：`https://<你的網域>/`（`index.html`）
+- **LINE LIFF 雙手機專屬入口**：`https://<你的網域>/liff.html`
+
+設定步驟：
+1. 前往 [LINE Developers Console](https://developers.line.biz/console/) 建立一個 **LINE Login Channel**。
+2. 進入 **LIFF** 分頁 → 點選 **Add** 新增 LIFF App：
+   - **Size**：建議選 `Full`
+   - **Endpoint URL**：填入 `https://<你的 Vercel 網域>/liff.html`
+   - **Scopes**：勾選 `profile`、`openid`
+   - **Module mode / Share target picker**：開啟 **Share target picker**（才能使用「💚 用 LINE 傳送邀請卡片給好友」一鍵分享！）
+3. 複製產生的 **LIFF ID**（格式如 `200xxxxxxx-xxxxxxxx`）。
+4. 回到 Vercel 專案設定 → **Environment Variables** 新增 `LIFF_ID` 並重新部署（Redeploy）即可！

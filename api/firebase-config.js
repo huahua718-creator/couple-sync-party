@@ -19,11 +19,12 @@ module.exports = (req, res) => {
     storageBucket: process.env.FIREBASE_STORAGE_BUCKET || fromJson.storageBucket || "",
     messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || fromJson.messagingSenderId || "",
     appId: process.env.FIREBASE_APP_ID || fromJson.appId || "",
-    measurementId: process.env.FIREBASE_MEASUREMENT_ID || fromJson.measurementId || ""
+    measurementId: process.env.FIREBASE_MEASUREMENT_ID || fromJson.measurementId || "",
+    liffId: process.env.LIFF_ID || fromJson.liffId || ""
   };
 
   if (!config.apiKey || !config.databaseURL) {
-    return res.status(200).json({});
+    return res.status(200).json(config.liffId ? { liffId: config.liffId } : {});
   }
 
   return res.status(200).json(config);
