@@ -1545,13 +1545,7 @@
               players: {
                 _init: { dummy: true }
               },
-              partyDrafts: [
-                { text: "", answer: "", distractors: ["", "", ""] },
-                { text: "", answer: "", distractors: ["", "", ""] },
-                { text: "", answer: "", distractors: ["", "", ""] },
-                { text: "", answer: "", distractors: ["", "", ""] },
-                { text: "", answer: "", distractors: ["", "", ""] }
-              ],
+              partyDrafts: Array.from({ length: 10 }, () => ({ text: "", answer: "", distractors: ["", "", ""] })),
               questions: [],
               answers: {},
               judgments: {},
