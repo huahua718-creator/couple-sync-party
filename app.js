@@ -408,6 +408,30 @@
       return pick3(["其實是另一個秘密選項", "這個聽起來也很像真的", "現場投票決定這個", "差一點就要選這個了", "完全意想不到的答案"]);
     }
 
+    async function fetchAiDistractors(questionText, correctAnswer, avoid = []) {
+      const fallback = () => ({ distractors: generateSmartDistractors(questionText, correctAnswer), source: "local" });
+      if (!location.protocol.startsWith("http")) return fallback();
+      try {
+        const res = await fetch("/api/generate-distractors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: questionText, answer: correctAnswer, avoid })
+        });
+        if (!res.ok) return fallback();
+        const data = await res.json();
+        const list = Array.isArray(data.distractors) ? data.distractors.filter(x => x && x !== correctAnswer) : [];
+        if (list.length >= 3) return { distractors: list.slice(0, 3), source: "gemini" };
+        const merged = [...list];
+        for (const f of generateSmartDistractors(questionText, correctAnswer)) {
+          if (merged.length >= 3) break;
+          if (!merged.includes(f) && f !== correctAnswer) merged.push(f);
+        }
+        return { distractors: merged.slice(0, 3), source: list.length > 0 ? "gemini" : "local" };
+      } catch {
+        return fallback();
+      }
+    }
+
     const PRESET_MUSIC = [
       { label: "浪漫鋼琴輕音樂", url: "https://www.youtube.com/watch?v=4Tr0otuiQuU", id: "4Tr0otuiQuU" },
       { label: "咖啡廳爵士微醺", url: "https://www.youtube.com/watch?v=Dx5qFachd3A", id: "Dx5qFachd3A" },
@@ -2459,9 +2483,9 @@
                               class="w-full px-3 py-2 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 text-sm font-bold text-warmdark focus:outline-none focus:border-emerald-500" />
                           </div>
                           <div class="flex items-end">
-                            <button type="button" onclick="App.autoGenPartyDistractors(${i})"
-                              class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-rosecoral text-white font-bold text-xs shadow hover:opacity-95 transition whitespace-nowrap">
-                              ✨ 自動生成干擾選項
+                            <button type="button" id="btn-pq-ai-${i}" onclick="App.autoGenPartyDistractors(${i})"
+                              class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-rosecoral text-white font-bold text-xs shadow hover:opacity-95 transition whitespace-nowrap disabled:opacity-60">
+                              🤖 Gemini AI 生成干擾選項
                             </button>
                           </div>
                         </div>
@@ -2575,22 +2599,32 @@
         });
       },
 
-      autoGenPartyDistractors(idx) {
+      async autoGenPartyDistractors(idx) {
         const text = (document.getElementById(`pq-text-${idx}`)?.value || "").trim();
         const ans = (document.getElementById(`pq-ans-${idx}`)?.value || "").trim();
         if (!ans) {
-          UI.toast("請先填入「正確答案」，再點自動生成干擾選項喔！", "error");
+          UI.toast("請先填入「正確答案」，再點 AI 生成干擾選項喔！", "error");
           document.getElementById(`pq-ans-${idx}`)?.focus();
           return;
         }
-        const generated = generateSmartDistractors(text, ans);
-        generated.forEach((g, di) => {
-          const el = document.getElementById(`pq-dist-${idx}-${di}`);
-          if (el) el.value = g;
-        });
-        SFX.tick();
-        UI.toast("✨ 已智慧生成 3 個干擾選項（可隨時微調或再按一次換一組）");
-        this.savePartySettingsDebounced();
+        const btn = document.getElementById(`btn-pq-ai-${idx}`);
+        const origLabel = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "🤖 Gemini 生成中…"; }
+        const existingDist = [0, 1, 2].map(di => (document.getElementById(`pq-dist-${idx}-${di}`)?.value || "").trim()).filter(Boolean);
+        try {
+          const { distractors, source } = await fetchAiDistractors(text, ans, existingDist);
+          distractors.forEach((g, di) => {
+            const el = document.getElementById(`pq-dist-${idx}-${di}`);
+            if (el) el.value = g;
+          });
+          SFX.tick();
+          UI.toast(source === "gemini"
+            ? "🤖 Gemini AI 已生成 3 個干擾選項（再點一次可換一組）✨"
+            : "✨ 已智慧生成 3 個干擾選項（可隨時微調）");
+          this.savePartySettingsDebounced();
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origLabel || "🤖 Gemini AI 生成干擾選項"; }
+        }
       },
 
       randomFillPartyQuestion(idx) {
@@ -2657,11 +2691,21 @@
         requestWakeLock();
         SFX.submit();
 
-        const questions = rawDrafts.map((d, idx) => {
+        const startBtn = document.getElementById("btn-start-party");
+        if (startBtn) {
+          startBtn.disabled = true;
+          startBtn.textContent = "🤖 Gemini AI 正在自動補齊干擾選項…";
+        }
+
+        const questions = await Promise.all(rawDrafts.map(async (d, idx) => {
           const text = d.text.trim();
           const correctAnswer = d.answer.trim();
           const manualDist = (d.distractors || []).map(x => String(x || "").trim()).filter(x => x && x !== correctAnswer);
-          const autoDist = generateSmartDistractors(text, correctAnswer);
+          let autoDist = [];
+          if (manualDist.length < 3) {
+            const res = await fetchAiDistractors(text, correctAnswer, manualDist);
+            autoDist = res.distractors;
+          }
           const distSet = new Set(manualDist);
           for (const g of autoDist) {
             if (distSet.size >= 3) break;
@@ -2669,7 +2713,7 @@
           }
           const options = [correctAnswer, ...[...distSet].slice(0, 3)].sort(() => Math.random() - 0.5);
           return { id: `q_${idx}`, author: "host", type: "choice", text, options, correctAnswer };
-        });
+        }));
 
         const sec = State.room.meta?.questionSeconds || 30;
         const ytId = State.room.meta?.youtubeId;
@@ -2915,9 +2959,9 @@
                               ${isAboutMe ? '設定選項並點左側標記「✅ 正解」（只需填正解即可點右側自動生成其餘選項）：' : '設定選項（至少填寫 2 個選項，最多 4 個）：'}
                             </div>
                             ${isAboutMe ? `
-                              <button type="button" onclick="App.autoGenAboutMeDistractors(${i})"
-                                class="text-[11px] px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold hover:bg-purple-600 hover:text-white transition">
-                                ✨ 自動生成干擾選項
+                              <button type="button" id="btn-am-ai-${i}" onclick="App.autoGenAboutMeDistractors(${i})"
+                                class="text-[11px] px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold hover:bg-purple-600 hover:text-white transition disabled:opacity-60">
+                                🤖 Gemini AI 生成干擾選項
                               </button>
                             ` : ""}
                           </div>
@@ -3050,7 +3094,7 @@
         this.onDraftQuestionInput();
       },
 
-      autoGenAboutMeDistractors(qIdx) {
+      async autoGenAboutMeDistractors(qIdx) {
         const text = (document.getElementById(`q-draft-${qIdx}`)?.value || "").trim();
         const ci = State.draftCorrectIndexes[qIdx] || 0;
         const ans = (document.getElementById(`q-opt-${qIdx}-${ci}`)?.value || "").trim();
@@ -3059,16 +3103,29 @@
           document.getElementById(`q-opt-${qIdx}-${ci}`)?.focus();
           return;
         }
-        const generated = generateSmartDistractors(text, ans);
-        let gIdx = 0;
-        for (let oi = 0; oi < 4; oi++) {
-          if (oi === ci) continue;
-          const el = document.getElementById(`q-opt-${qIdx}-${oi}`);
-          if (el && generated[gIdx]) el.value = generated[gIdx++];
+        const btn = document.getElementById(`btn-am-ai-${qIdx}`);
+        const origLabel = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "🤖 生成中…"; }
+        const existingOther = [0, 1, 2, 3]
+          .filter(oi => oi !== ci)
+          .map(oi => (document.getElementById(`q-opt-${qIdx}-${oi}`)?.value || "").trim())
+          .filter(Boolean);
+        try {
+          const { distractors, source } = await fetchAiDistractors(text, ans, existingOther);
+          let gIdx = 0;
+          for (let oi = 0; oi < 4; oi++) {
+            if (oi === ci) continue;
+            const el = document.getElementById(`q-opt-${qIdx}-${oi}`);
+            if (el && distractors[gIdx]) el.value = distractors[gIdx++];
+          }
+          SFX.tick();
+          UI.toast(source === "gemini"
+            ? "🤖 Gemini AI 已依正解生成 3 個干擾選項 ✨"
+            : "✨ 已依正解自動補齊 3 個干擾選項！");
+          this.onDraftQuestionInput();
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origLabel || "🤖 Gemini AI 生成干擾選項"; }
         }
-        SFX.tick();
-        UI.toast("✨ 已依正解自動補齊 3 個干擾選項！");
-        this.onDraftQuestionInput();
       },
 
       getCurrentDraftObjects() {

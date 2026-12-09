@@ -36,6 +36,7 @@
      - `FIREBASE_APP_ID`
      - `FIREBASE_MEASUREMENT_ID`
      - `LIFF_ID`（選填，啟用 LINE LIFF 雙手機專屬版 `liff.html` 時設定）
+     - `GEMINI_API_KEY`（選填，啟用 Gemini AI 自動生成干擾選項 `/api/generate-distractors` 時設定）
 
 ---
 
